@@ -352,11 +352,27 @@ $("attive").addEventListener("click", async e => {
   salva(); disegna();
 });
 
+/* ---------- aggiornamenti: Safari può tenere in memoria la versione vecchia ---------- */
+const VERSIONE = +document.querySelector("meta[name=versione]").content;
+let pubblicata = VERSIONE, vistaAlle = 0;
+$("versione").textContent = `Versione ${VERSIONE}.`;
+async function cercaVersione() {
+  if (Date.now() - vistaAlle < 600000) return;
+  vistaAlle = Date.now();
+  try {
+    const t = await (await fetch(`./?v=${Date.now()}`, { cache: "no-store" })).text();
+    pubblicata = +(t.match(/name="versione" content="(\d+)"/)?.[1] || VERSIONE);
+    $("nuova").hidden = pubblicata <= VERSIONE;
+  } catch { /* senza rete riprova al prossimo giro */ }
+}
+$("aggiorna").onclick = () => { salva(); location.replace(`./?v=${pubblicata}`); };
+
 /* ---------- ciclo: posizioni ogni 10 secondi, ricerca ogni 60, solo a pagina visibile ---------- */
 let avvio = ora(), occupato = false;
 async function battito() {
   if (document.hidden || occupato) return;
   occupato = true;
+  cercaVersione();
   try { await controlla(); } catch (e) { console.error(e); }
   occupato = false;
   registraConto(); salva(); disegna();
