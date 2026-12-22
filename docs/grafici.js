@@ -64,12 +64,12 @@ const Grafici = (() => {
         barre = [...m.values()].sort((a, b) => a.time - b.time);
         if (!barre.length) return stato("Per questa moneta non ci sono ancora candele.");
         const passo = 10 ** (Math.floor(Math.log10(barre.at(-1).close || 1e-9)) - 4);
-        serie.applyOptions({ priceFormat: { type: "custom", minMove: passo, formatter: x => x > 0 ? u.cifra(x) : "0" } });
+        serie.applyOptions({ priceFormat: { type: "custom", minMove: passo, formatter: x => x > passo / 2 ? u.cifra(x) : "0" } });
         serie.setData(barre);
         volumi.setData(barre.map(b => ({ time: b.time, value: b.volume, color: (b.close < b.open ? GIU : SU) + "80" })));
         stato("");
         if (chiave !== nuova) { chiave = nuova; grafico.timeScale().setVisibleLogicalRange({ from: Math.max(-2, barre.length - 60), to: barre.length + 3 }); }
-        posizione(); leggi();
+        aggiorna(); posizione(); leggi();
         return;
       }
       if (silenzioso) { scaricate = Date.now(); return; }
