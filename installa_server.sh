@@ -1,12 +1,12 @@
 #!/bin/bash
-# Memebot: installa il bot e lo tiene sempre acceso. Si può rieseguire senza perdere i dati.
+# supBot: installa il bot e lo tiene sempre acceso. Si può rieseguire senza perdere i dati.
 TOKEN='INCOLLA_QUI_IL_TOKEN'
 CODICE='CODICE_DI_ABBINAMENTO'
 set -euo pipefail
 D=/opt/memebot
-[[ $TOKEN =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]] || { echo "Memebot: token Telegram mancante o sbagliato" >&2; exit 1; }
-[[ $CODICE =~ ^[0-9]{6}$ ]] || { echo "Memebot: codice di abbinamento mancante" >&2; exit 1; }
-python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || { echo "Memebot: serve Python 3.11 o più recente" >&2; exit 1; }
+[[ $TOKEN =~ ^[0-9]+:[A-Za-z0-9_-]{30,}$ ]] || { echo "supBot: token Telegram mancante o sbagliato" >&2; exit 1; }
+[[ $CODICE =~ ^[0-9]{6}$ ]] || { echo "supBot: codice di abbinamento mancante" >&2; exit 1; }
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || { echo "supBot: serve Python 3.11 o più recente" >&2; exit 1; }
 id memebot >/dev/null 2>&1 || useradd --system --home-dir "$D" --shell /usr/sbin/nologin memebot
 mkdir -p "$D"
 cat > "$D/bot.py" <<'FINE_FILE_MEMEBOT'
@@ -1274,7 +1274,7 @@ fi
 chown -R memebot: "$D"
 cat > /etc/systemd/system/memebot.service <<'UNITA'
 [Unit]
-Description=Memebot
+Description=supBot
 Wants=network-online.target
 After=network-online.target
 
@@ -1297,4 +1297,4 @@ UNITA
 systemctl daemon-reload
 systemctl enable memebot
 systemctl restart memebot
-echo "Memebot: installato"
+echo "supBot: installato"

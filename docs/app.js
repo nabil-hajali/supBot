@@ -736,7 +736,7 @@ function impostaTelegram() {
     try {
       const chat = (await tg(codice, "getUpdates")).findLast(x => x.message?.chat?.type === "private")?.message.chat.id;
       if (!chat) return errore("Non trovo la chat. Apri il tuo bot in Telegram, premi Avvia e riprova.");
-      await tg(codice, "sendMessage", { chat_id: chat, text: "Memebot è collegato. Ti scrivo qui." });
+      await tg(codice, "sendMessage", { chat_id: chat, text: "supBot è collegato. Ti scrivo qui." });
       S.tg = { codice, chat, finte: false };
     } catch (e) { return errore(/Unauthorized|Not Found/.test(e.message) ? "Telegram non riconosce questo codice." : "Telegram non risponde. Riprova tra poco."); }
   }, "Collega");
@@ -813,7 +813,7 @@ const parti = () => {
   Grafici.prepara({ $, esc, euro, segno, pct: pctFine, pctCambio, numero, forex, grande, tempo, candele, dettagli, livelli, soglie, descrivi, variazione, INTERVALLI, logo, icona, eta, verso, valore, jupiter, prezzoAttuale: battito, copia: async t => { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } } });
   mostra("diretta"); disegna(); caricaCambi().then(disegna); battito(); setInterval(battito, T.controllo_posizioni_sec * 1000); };
 if (navigator.locks) navigator.locks.request("memebot", { ifAvailable: true }, l => {
-  if (!l) { document.querySelector("main").innerHTML = "<h2>Memebot è già aperto in un'altra scheda</h2><p>Chiudi questa oppure l'altra, poi ricarica.</p>"; return; }
+  if (!l) { document.querySelector("main").innerHTML = "<h2>supBot è già aperto in un'altra scheda</h2><p>Chiudi questa oppure l'altra, poi ricarica.</p>"; return; }
   parti(); return new Promise(() => {});
 }); else parti();
 }

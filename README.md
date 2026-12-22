@@ -1,4 +1,4 @@
-# Memebot: 50 € sulle memecoin, dall'inizio alla fine
+# supBot: 50 € sulle memecoin, dall'inizio alla fine
 
 **App per iPhone: https://nabil-hajali.github.io/supBot/** (parte in simulazione, con soldi finti)
 
