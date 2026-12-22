@@ -5,124 +5,169 @@
 <title>Memebot</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="versione" content="4">
+<meta name="versione" content="5">
+<meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Memebot">
-<meta name="theme-color" content="#00463c">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self' https://api.dexscreener.com https://api.geckoterminal.com https://api.rugcheck.xyz">
+<meta name="theme-color" content="#0d1211">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://cdn.dexscreener.com; connect-src 'self' https://api.dexscreener.com https://api.geckoterminal.com https://api.rugcheck.xyz">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona.png">
 <link rel="icon" href="icona.png">
 <style>
-:root{color-scheme:dark;--bg:#0b1f1b;--ink:#eaf5e4;--muto:#9db5ad;--riga:#1f3b35;--carta:#12302a;--verde:#00463c;--lime:#e6f5c8;--corallo:#ff6f59;--su:#5fd3a6;--giu:#ff8f7d}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
-header{background:var(--verde);padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 16px}
-header>*,main,nav>div{max-width:760px;margin-inline:auto}
-main{padding:0 18px calc(env(safe-area-inset-bottom,0px) + 96px)}
-.riga{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-h1{font-size:18px;margin:0;font-weight:600}
-h2{font-size:21px;line-height:1.15;margin:26px 0 8px}
-h3{font-size:19px;margin:0;overflow-wrap:anywhere}
+:root{color-scheme:dark;--bg:#0d1211;--sup:#151c1a;--sup2:#1e2725;--riga:#242e2b;--ink:#eef2f0;--muto:#93a19c;--su:#4fd0a0;--giu:#ff8a78;--suf:#22a879;--giuf:#f0604a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"SF Pro Text",system-ui,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-text-size-adjust:100%}
+header>div,main,nav>div,#avviso,#nuova{max-width:760px;margin-inline:auto}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--riga);padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px}
+main{padding:0 16px calc(env(safe-area-inset-bottom,0px) + 88px)}
+h1{font-size:16px;font-weight:650;margin:0;display:flex;align-items:center;gap:8px}
+h1 svg{width:22px;height:22px}
+h2{font-size:17px;font-weight:650;line-height:1.2;margin:28px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h2 small{font-size:13px;font-weight:400;color:var(--muto)}
+h3{font-size:17px;font-weight:650;margin:0;overflow-wrap:anywhere}
 p{margin:6px 0}
-#soldi{font-size:46px;line-height:1;font-weight:700;letter-spacing:-.03em;margin:16px 0 4px;font-variant-numeric:tabular-nums}
-#sotto{font-size:16px;color:var(--lime)}
-#cerca{font-size:14px;color:var(--lime);margin-top:6px}
-button,.b{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;min-height:46px;padding:10px 16px;border:0;border-radius:12px;background:var(--lime);color:#08332c;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-button.chiaro,.b.chiaro{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px #34564e}
-button:focus-visible,.b:focus-visible,input:focus-visible{outline:3px solid var(--corallo);outline-offset:2px}
-.modo{display:flex;background:#00352d;border-radius:12px;padding:3px}
-.modo button{min-height:44px;font-size:14px;padding:6px 12px;background:transparent;color:var(--lime);border-radius:10px}
-.modo button[aria-pressed=true]{background:var(--lime);color:#08332c}
-.carta{background:var(--carta);border-radius:16px;padding:16px;margin:12px 0}
-.vendi{background:var(--corallo);color:#2b0700}
-.vendi .muto{color:#4d1207}.vendi button{background:#2b0700;color:#fff}
-.vendi .chiaro,.vendi button.chiaro{background:transparent;color:#2b0700;box-shadow:inset 0 0 0 1.5px #2b0700}
-.tasti{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.tasti>*{flex:1 1 130px}
-.muto{color:var(--muto);font-size:14px}
-.su{color:var(--su)}.giu{color:var(--giu)}
-code{font-size:13px;overflow-wrap:anywhere}
 ul{list-style:none;margin:0;padding:0}
-li{border-top:1px solid var(--riga);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
-li .muto{grid-column:1/-1}
-li:has(>.moneta){display:block;padding:0}
-.moneta{width:100%;background:none;color:inherit;border-radius:0;padding:12px 0;font-weight:400;text-align:start;display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(84px,auto);gap:2px 12px;align-items:center}
-.moneta>:nth-child(3){text-align:end;font-variant-numeric:tabular-nums}
-.moneta b{overflow-wrap:anywhere}.moneta small{font-size:13px;display:block}.moneta small:not([class]){color:var(--muto)}
-.moneta>.muto{grid-column:1/-1;font-size:13px}
-.moneta svg{width:72px;height:30px;display:block}
-input{font-family:inherit;font-size:16px;min-height:46px;width:100%;padding:8px 12px;border-radius:12px;border:1.5px solid #34564e;background:var(--bg);color:var(--ink)}
-.vendi input{border-color:#2b0700}
-label{display:block;font-size:14px;margin-top:10px}
-dialog{border:0;border-radius:18px;padding:20px;max-width:min(440px,calc(100vw - 32px));background:var(--carta);color:var(--ink)}
-dialog::backdrop{background:#001b17b3}
-#avviso{background:var(--corallo);color:#2b0700;padding:10px 18px;font-size:15px}
-#grande{position:relative;height:230px;margin-top:14px}
-#vuoto{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 24px}
-nav{position:fixed;inset:auto 0 0;background:#08332c;border-top:1px solid var(--riga);padding:6px 12px calc(env(safe-area-inset-bottom,0px) + 6px);z-index:2}
-nav>div{display:flex;gap:6px}
-nav button{flex:1;background:transparent;color:var(--muto);font-size:15px;padding:8px 4px;gap:6px}
-nav button[aria-current=page]{background:var(--verde);color:var(--lime)}
-#quanti{background:var(--corallo);color:#2b0700;border-radius:99px;min-width:22px;padding:3px 6px;font-size:13px}
-.numeri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:12px 0}
-.numeri div{border-top:1px solid var(--riga);padding-top:8px}
-.numeri small{display:block;font-size:13px;color:var(--muto)}.numeri b{font-size:19px;font-variant-numeric:tabular-nums}
-#foglio{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 12px) 0 calc(env(safe-area-inset-bottom,0px) + 24px);overflow-y:auto}
-#foglio>*{max-width:760px;margin-inline:auto;padding-inline:18px}
-#fprezzo{font-size:32px;font-weight:700;line-height:1.1;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
-#tempi{display:flex;gap:6px;margin-top:12px}
-#tempi button{flex:1;background:var(--carta);color:var(--muto);min-height:44px;padding:6px;font-size:15px}
-#tempi button[aria-pressed=true]{background:var(--lime);color:#08332c}
-#lettura{font-size:13px;color:var(--muto);min-height:60px;margin-top:10px;font-variant-numeric:tabular-nums}
-#candele{position:relative;height:min(52dvh,420px);padding:0}
-#cstato{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 30px;z-index:3;pointer-events:none}
-#nuova{background:var(--verde);padding:calc(env(safe-area-inset-top,0px) + 10px) 18px 0}#nuova button{width:100%}
+code{font:13px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;color:var(--muto)}
+.riga{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.muto{color:var(--muto);font-size:13px}.su{color:var(--su)}.giu{color:var(--giu)}
+button,.b{font:600 15px/1.2 -apple-system,system-ui,"Segoe UI",sans-serif;min-height:44px;padding:10px 14px;border:0;border-radius:10px;background:var(--ink);color:#0d1211;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.chiaro{background:var(--sup2);color:var(--ink)}
+button svg,.b svg{width:18px;height:18px;flex:none}
+button:focus-visible,.b:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.seg{display:flex;background:var(--sup);border-radius:10px;padding:3px}
+.seg button{flex:1;background:none;color:var(--muto);font-size:13px;min-height:38px;padding:4px 11px;border-radius:8px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--sup2);color:var(--ink)}
+#mreale[aria-pressed=true]{background:var(--giuf);color:#1d0602}
+#cerca{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muto);margin-top:14px}
+#cerca::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--suf);flex:none}
+#cerca[data-stato=fermo]::before{background:var(--muto)}#cerca[data-stato=guasto]::before{background:var(--giuf)}
+#soldi{font-size:40px;line-height:1.05;font-weight:680;letter-spacing:-.025em;margin:10px 0 4px}
+#sotto{font-size:15px}
+#grande{position:relative;height:210px;margin:14px -4px 10px}
+#vuoto{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 40px;z-index:1}
+.numeri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--riga);border:1px solid var(--riga);border-radius:12px;overflow:hidden}
+.numeri div{background:var(--bg);padding:11px 13px}
+.numeri small{display:block;font-size:13px;color:var(--muto)}.numeri b{font-size:17px;font-weight:620}
+.tasti{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tasti>*{flex:1 1 120px}
+.carta{background:var(--sup);border-radius:12px;padding:14px;margin:0 0 10px}
+.allarme{box-shadow:inset 0 0 0 1.5px var(--giuf)}
+.ordine{display:flex;justify-content:space-between;gap:10px;background:var(--giuf);color:#1d0602;font-weight:650;margin:-14px -14px 14px;padding:10px 14px;border-radius:12px 12px 0 0}
+.compra .ordine{background:var(--suf);color:#02150d}
+.allarme button[data-a=venduto]{background:var(--giuf);color:#1d0602}
+.testa{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:11px;align-items:center}
+.testa>:last-child{text-align:end}.testa b{font-size:17px;font-weight:650;display:block;line-height:1.25}
+.logo{width:36px;height:36px;border-radius:50%;background:var(--sup2);color:var(--muto);display:grid;place-items:center;font-size:13px;font-weight:650;overflow:hidden;position:relative;flex:none}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pista{position:relative;height:4px;border-radius:2px;margin:20px 6px 8px;background:linear-gradient(90deg,#f0604a80 var(--e),#22a87980 var(--e))}
+.pista i{position:absolute;top:50%;left:var(--x);width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--sup)}
+.pista u{position:absolute;top:-4px;left:var(--e);width:2px;height:12px;margin-left:-1px;background:var(--ink)}
+.estremi{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muto)}
+.dati{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin-top:12px}
+.dati span,.lista>li{display:flex;justify-content:space-between;gap:12px}.dati span{font-size:14px}.dati em{font-style:normal;color:var(--muto)}
+#s-conto:not([hidden]){display:flex;flex-direction:column}#s-conto.urgente #posizioni{order:-1}#s-conto.urgente h2{margin-top:16px}
+.vuota{border:1px dashed var(--riga);border-radius:12px;padding:18px;text-align:center;color:var(--muto);font-size:14px}
+.lista>li{padding:11px 0;border-bottom:1px solid var(--riga);align-items:center}.lista>li:last-child{border:0}
+.lista b{white-space:nowrap}
+.lista svg{width:18px;height:18px;flex:none}
+.metro{flex-wrap:wrap}.metro::after{content:"";flex-basis:100%;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--c,var(--ink)) var(--v),var(--sup2) var(--v))}
+.scorri{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 8px}.scorri::-webkit-scrollbar{display:none}
+.scorri button{flex:none;background:var(--sup);color:var(--muto);font-size:14px;padding:8px 13px}
+.scorri button[aria-pressed=true]{background:var(--ink);color:#0d1211}
+.moneta{width:100%;background:none;color:inherit;border-radius:0;padding:11px 0;min-height:60px;font-weight:400;text-align:start;display:grid;grid-template-columns:36px minmax(0,1fr) 56px minmax(82px,auto);gap:2px 11px;align-items:center;border-bottom:1px solid var(--riga)}
+.moneta b{font-weight:620;overflow-wrap:anywhere;display:block;line-height:1.3}.moneta small{font-size:13px;display:block}.moneta small:not([class]){color:var(--muto)}
+.moneta>:last-child{text-align:end}.moneta>span:nth-child(2):has(+span:empty){grid-column:2/4}.moneta>span:empty{display:none}.moneta>svg{width:56px;height:26px}
+.pill{display:inline-block;min-width:62px;text-align:center;border-radius:6px;padding:2px 7px;font-size:13px;font-weight:620;background:#22a87930;color:var(--su)}
+.pill.giu{background:#f0604a30;color:var(--giu)}
+.barre{display:flex;align-items:stretch;gap:2px;height:110px;margin:12px 0 4px;background:linear-gradient(var(--riga),var(--riga)) 0 50%/100% 1px no-repeat}
+.barre i{flex:1 1 0;max-width:26px;position:relative}
+.barre i::after{content:"";position:absolute;inset-inline:0;height:var(--h);bottom:50%;background:var(--suf);border-radius:3px 3px 0 0}
+.barre i.giu::after{bottom:auto;top:50%;background:var(--giuf);border-radius:0 0 3px 3px}
+input{font:16px -apple-system,system-ui,sans-serif;min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid #3a4844;background:var(--bg);color:var(--ink)}
+label{display:block;font-size:13px;color:var(--muto);margin:12px 0 4px}
+dialog{border:1px solid var(--riga);border-radius:14px;padding:20px;max-width:min(420px,calc(100vw - 32px));background:var(--sup);color:var(--ink)}
+dialog::backdrop{background:#000a}
+#avviso{background:var(--giuf);color:#1d0602;padding:10px 16px;font-weight:600}
+#nuova{padding:10px 16px 0}#nuova button{width:100%}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--riga);padding:4px 12px calc(env(safe-area-inset-bottom,0px) + 2px);z-index:2}
+nav>div{display:flex}
+nav button{flex:1;flex-direction:column;gap:3px;background:none;color:var(--muto);font-size:12px;font-weight:560;padding:6px 4px;min-height:52px;position:relative}
+nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
+#quanti{position:absolute;top:3px;left:calc(50% + 6px);background:var(--giuf);color:#1d0602;border-radius:99px;min-width:18px;padding:2px 5px;font-size:12px;line-height:14px}
+#foglio{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(env(safe-area-inset-bottom,0px) + 24px);overflow-y:auto}
+#foglio>*{max-width:760px;margin-inline:auto;padding-inline:16px}
+#foglio .testa{grid-template-columns:44px 36px minmax(0,1fr) auto;gap:8px}
+#chiudi{background:none;color:var(--ink);padding:0;margin-left:-10px}
+#fprezzo{font-size:30px;font-weight:680;line-height:1.1;letter-spacing:-.02em;margin:12px 0 10px}
+.quattro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.quattro span{font-size:min(13px,3.3vw);font-weight:600}.quattro small{display:block;color:var(--muto);font-weight:400;font-size:13px}
+#tempi{margin:14px 0 12px}
+#lettura{min-height:58px}#lettura span{font-weight:500}
+#candele{position:relative;height:min(50dvh,400px);padding:0}
+#cstato{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 40px;z-index:3;pointer-events:none}
+.forza{height:6px;border-radius:3px;display:flex;gap:2px;margin:8px 0}.forza i{background:var(--suf);border-radius:3px}.forza i+i{background:var(--giuf)}
+@media(max-width:360px){.seg button{padding:4px 8px}.moneta{grid-template-columns:36px minmax(0,1fr) auto}.moneta>svg{display:none}.moneta>span:nth-child(2){grid-column:2!important}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<g id="i-marchio"><path d="M5 4v16M12 2v16M19 6v16" stroke="#93a19c" stroke-width="1.6"/><rect x="2.5" y="9" width="5" height="8" rx="1" fill="#f0604a"/><rect x="9.5" y="5" width="5" height="9" rx="1" fill="#22a879"/><rect x="16.5" y="9" width="5" height="8" rx="1" fill="#22a879"/></g>
+<g id="i-conto" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 8-9M15 5h5v5M3 21h18"/></g>
+<g id="i-mercato" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4M7 15v5M17 4v3M17 17v3"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="7" width="5" height="10" rx="1"/></g>
+<g id="i-risultati" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/></g>
+<g id="i-campana" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 21h4"/></g>
+<g id="i-pausa" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g>
+<g id="i-avvia" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></g>
+<g id="i-indietro" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></g>
+<g id="i-si" fill="none" stroke="#4fd0a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<g id="i-no" fill="none" stroke="#ff8a78" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></g>
+<g id="i-attesa" fill="none" stroke="#93a19c" stroke-width="2"><circle cx="12" cy="12" r="6.5"/></g>
+</defs></svg>
 <div id="avviso" role="alert" hidden></div>
-<div id="nuova" hidden><button id="aggiorna">C'è una versione nuova: aggiorna</button></div>
-<header>
-  <div class="riga"><h1>Memebot</h1>
-    <div class="modo" role="group" aria-label="Tipo di soldi"><button id="msim">Simulazione</button><button id="mreale">Soldi veri</button></div></div>
-  <div id="soldi">50,00 €</div>
-  <div id="sotto"></div>
-  <div id="cerca" aria-live="polite">Prima ricerca in corso…</div>
-</header>
+<div id="nuova" hidden><button id="aggiorna">Versione nuova disponibile: aggiorna</button></div>
+<header><div class="riga"><h1><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-marchio"/></svg>Memebot</h1>
+  <div class="seg" role="group" aria-label="Tipo di soldi"><button id="msim">Simulazione</button><button id="mreale">Soldi veri</button></div></div></header>
 <main>
+  <div id="cerca" aria-live="polite">Prima ricerca in corso…</div>
   <section id="s-conto">
-    <div id="grande" role="img" aria-label="Andamento del conto nel tempo"><div id="vuoto" class="muto">Il grafico del conto si disegna mentre l'app resta aperta, un punto al minuto.</div></div>
-    <h2>Da fare adesso</h2>
-    <div id="attive"></div>
-    <div class="tasti"><button class="chiaro" id="attiva">Suono e schermo acceso</button><button class="chiaro" id="pausa">Pausa</button></div>
+    <div id="soldi">50,00 €</div>
+    <div id="sotto"></div>
+    <div id="grande" role="img" aria-label="Andamento del patrimonio"><div id="vuoto" class="muto">Il grafico si disegna mentre l'app resta aperta, un punto al minuto.</div></div>
+    <div class="seg" id="periodi" role="group" aria-label="Periodo del grafico"></div>
+    <div class="numeri" id="riassunto" style="margin-top:14px"></div>
+    <div class="tasti"><button class="chiaro" id="pausa"></button><button class="chiaro" id="attiva"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-campana"/></svg><span>Avvisi sonori</span></button></div>
+    <div id="posizioni"><h2>Posizioni e segnali <small id="nposizioni"></small></h2>
+    <div id="attive"></div></div>
+    <h2>Limiti di rischio</h2>
+    <ul class="lista" id="limiti"></ul>
   </section>
   <section id="s-mercato" hidden>
-    <h2>Mercato</h2>
-    <p class="muto">Le monete più vicine a passare i filtri. Tocca una riga per vedere le candele.</p>
+    <h2>Mercato <small id="nmonete"></small></h2>
+    <div class="scorri" id="ordini" role="group" aria-label="Ordina per"></div>
     <ul id="monete"></ul>
   </section>
   <section id="s-risultati" hidden>
     <h2>Risultati</h2>
     <div class="numeri" id="numeri"></div>
-    <h2>Esame prima dei soldi veri</h2>
-    <ul id="esame"></ul>
-    <h2>Operazioni chiuse</h2>
+    <div id="perop"></div>
+    <h2>Requisiti per i soldi veri <small id="nesame"></small></h2>
+    <ul class="lista" id="esame"></ul>
+    <h2>Storico</h2>
     <ul id="storico"></ul>
-    <h2>Da sapere</h2>
-    <p>La pagina lavora solo mentre è aperta e lo schermo è acceso. Se la chiudi, non può avvisarti di vendere.</p>
-    <p>I dati restano su questo telefono. Aggiungi la pagina alla schermata Home, altrimenti Safari può cancellarli dopo una settimana senza usarla.</p>
+    <h2>Informazioni</h2>
+    <p>L'app lavora solo mentre è aperta e lo schermo è acceso. Se la chiudi, non può avvisarti di vendere.</p>
+    <p>I dati restano su questo telefono. Aggiungi l'app alla schermata Home, altrimenti Safari può cancellarli dopo una settimana senza usarla.</p>
     <p>Una moneta che passa i filtri può comunque crollare del 99% in pochi minuti. Usa solo soldi che puoi perdere.</p>
     <div class="tasti"><button class="chiaro" id="azzera">Ricomincia la simulazione</button></div>
-    <p class="muto">Grafici: <a class="muto" href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts</a>. Dati: DexScreener, GeckoTerminal, RugCheck. <span id="versione"></span></p>
+    <p class="muto" style="margin-top:16px">Dati: DexScreener, GeckoTerminal, RugCheck. Grafici: TradingView Lightweight Charts™, © 2026 TradingView, Inc., <a class="muto" href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>. <span id="versione"></span></p>
   </section>
 </main>
-<nav aria-label="Sezioni"><div><button data-s="conto">Conto <span id="quanti" hidden></span></button><button data-s="mercato">Mercato</button><button data-s="risultati">Risultati</button></div></nav>
+<nav aria-label="Sezioni"><div><button data-s="conto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-conto"/></svg>Conto<span id="quanti" hidden></span></button><button data-s="mercato"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mercato"/></svg>Mercato</button><button data-s="risultati"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-risultati"/></svg>Risultati</button></div></nav>
 <dialog id="foglio" aria-labelledby="fnome">
-  <div class="riga"><h3 id="fnome"></h3><button class="chiaro" id="chiudi">Chiudi</button></div>
-  <div><div id="fprezzo"></div><div id="fvar"></div></div>
-  <div><div id="tempi" role="group" aria-label="Durata di ogni candela"></div><div id="lettura"></div></div>
+  <div class="testa"><button id="chiudi" aria-label="Indietro"><svg viewBox="0 0 24 24" style="width:24px;height:24px" aria-hidden="true"><use href="#i-indietro"/></svg></button><span id="flogo"></span><div><h3 id="fnome"></h3><span class="muto" id="fsotto"></span></div><span id="fstato"></span></div>
+  <div><div id="fprezzo"></div><div class="quattro" id="fvar"></div><div class="seg" id="tempi" role="group" aria-label="Durata di ogni candela"></div><div class="quattro" id="lettura"></div></div>
   <div id="candele"><div id="cstato" class="muto"></div></div>
   <div id="finfo"></div>
 </dialog>
@@ -222,7 +267,8 @@ const R = {
     const n = x => { const v = parseFloat(x); return Number.isFinite(v) ? v : null; }, h = p.txns?.h1 || {};
     return { mint: p.baseToken.address, simbolo: String(p.baseToken.symbol || "?").slice(0, 16), quote: p.quoteToken.address, coppia: p.pairAddress,
       prezzo: n(p.priceUsd), liquidita: n(p.liquidity?.usd), cap: n(p.marketCap) || n(p.fdv), creata: (p.pairCreatedAt || 0) / 1000,
-      vol_1h: n(p.volume?.h1) || 0, acquisti_1h: h.buys || 0, vendite_1h: h.sells || 0, var_5m: n(p.priceChange?.m5) || 0, var_1h: n(p.priceChange?.h1) || 0 };
+      vol_1h: n(p.volume?.h1) || 0, acquisti_1h: h.buys || 0, vendite_1h: h.sells || 0, var_5m: n(p.priceChange?.m5) || 0, var_1h: n(p.priceChange?.h1) || 0,
+      var_6h: n(p.priceChange?.h6), var_24h: n(p.priceChange?.h24), logo: p.info?.imageUrl || "" };
   },
   leggiRischio(r) {
     const SIS = "11111111111111111111111111111111", mercati = r.markets || [];
@@ -240,7 +286,7 @@ const R = {
 };
 </script>
 <script src="lightweight-charts-5.3.0.js"></script>
-<script src="grafici.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="grafici.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
