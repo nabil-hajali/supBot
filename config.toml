@@ -1,0 +1,61 @@
+# Tutte le regole del bot. Modifica i numeri qui, non nel codice, poi riavvia.
+
+[capitale]
+iniziale_eur = 50.0
+puntata_eur = 5.0            # quanto rischi su ogni moneta
+max_posizioni = 3            # monete aperte insieme
+max_operazioni_giorno = 8
+perdita_max_giorno_eur = 10  # oltre questa perdita, stop fino a domani
+capitale_minimo_eur = 25     # sotto questa cifra il bot smette di comprare: esperimento finito
+
+[costi]                      # stime prudenti, usate nella simulazione
+commissione_pct = 2.1        # per ogni operazione: circa 1,2% PumpSwap + 0,85% app wallet
+slittamento_pct = 1.0        # differenza tra prezzo visto e prezzo ottenuto
+fisso_eur = 0.05             # costo di rete per operazione
+eur_usd = 1.15               # approssimato: serve solo a stimare l'effetto sul prezzo
+
+[tempi]
+controllo_posizioni_sec = 10
+ricerca_sec = 60
+ritardo_umano_sec = 45       # in simulazione compra/vende dopo questo ritardo, come faresti tu a mano
+scadenza_segnale_sec = 300   # un segnale di acquisto reale vale 5 minuti
+ripeti_avviso_vendita_sec = 120
+
+[filtri]
+eta_min_ore = 1.0            # nella prima ora c'è il grosso delle truffe
+eta_max_ore = 12.0
+liquidita_min_usd = 15000
+capitalizzazione_min_usd = 40000
+capitalizzazione_max_usd = 3000000
+liquidita_su_cap_min = 0.05
+volume_1h_min_usd = 15000
+volume_su_liquidita_max = 30 # oltre: scambi probabilmente gonfiati
+scambi_1h_min = 150
+vendite_su_acquisti_min = 0.35   # quasi solo acquisti = forse non si riesce a vendere, o scambi finti
+trader_unici_1h_min = 100
+variazione_5m_min = -5
+variazione_5m_max = 15       # non inseguire una candela già partita
+variazione_1h_min = 5
+variazione_1h_max = 150
+lp_bloccata_min_pct = 85
+primi10_max_pct = 30
+creatore_max_pct = 5
+detentori_min = 300
+punteggio_min = 55
+
+[uscita]
+stop_loss_pct = 25           # vendi tutto a -25%
+obiettivo_pct = 45           # a +45% vendi metà...
+quota_obiettivo = 0.5
+trailing_da_pct = 25         # ...e da un massimo di +25% in su
+trailing_pct = 25            # vendi se scende del 25% dal massimo
+stallo_ore = 3               # se dopo 3 ore non è almeno a +10%, esci
+stallo_min_pct = 10
+durata_max_ore = 12
+fuga_liquidita_pct = 40      # liquidità -40% dall'ingresso: esci subito
+rincorsa_max_pct = 8         # se dal segnale è già salita più di così, non comprare
+
+[esame]                      # la simulazione deve superarlo prima dei soldi veri
+operazioni_min = 40
+giorni_min = 7
+fiducia_min_pct = 80
