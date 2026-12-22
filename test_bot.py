@@ -14,7 +14,8 @@ import fonti
 from fonti import SOL, ErroreFonte, Mercato, leggi_rischio
 from motore import Motore
 
-CFG = tomllib.loads((Path(__file__).parent / "config.toml").read_text(encoding="utf-8"))
+COMPLETA = tomllib.loads((Path(__file__).parent / "config.toml").read_text(encoding="utf-8"))
+CFG = {k: v for k, v in COMPLETA.items() if k != "simulazione"}  # regole severe, quelle dei soldi veri
 T0 = 1_800_000_000.0
 
 COPPIA = dict(mint="M", simbolo="TEST", quote=SOL, coppia="P", dex="pumpswap", url="http://x", prezzo=1.0, liquidita=40000.0,
@@ -422,3 +423,34 @@ def test_abbinamento_solo_col_codice(monkeypatch):
     monkeypatch.setattr("avvisi.time.sleep", lambda s: None)
     monkeypatch.setattr(tg, "chiama", lambda metodo, **d: arrivi.pop(0) if metodo == "getUpdates" else {})
     assert tg.abbina("123456") and tg.chat_id == 7
+
+
+def test_simulazione_larga_soldi_veri_severi(tmp_path):
+    banco = Banco(tmp_path, cfg=COMPLETA)
+    assert banco.b.situazione()["patrimonio"] == 1000
+    banco.m.c["var_1h"] = -30.0  # fuori dai filtri severi, dentro quelli larghi
+    banco.compra()
+    assert not banco.op().valida and banco.op().spesa == 5
+    banco.avanti(16 * 60)
+    banco.avanti(50)
+    assert banco.op().stato == "chiusa" and banco.b.esame()[0][2] == "0"
+    banco.segnale()
+    assert len(banco.arc.operazioni("sim")) == 1  # niente riacquisto prima di un'ora
+    banco.t += 3600
+    banco.segnale()
+    assert len(banco.arc.operazioni("sim")) == 2
+    banco.b.cambia_modo("reale")
+    banco.segnale()
+    assert not banco.arc.operazioni("reale") and banco.b.cfg["capitale"]["max_posizioni"] == 3
+
+
+def test_operazione_severa_vale_per_esame(tmp_path):
+    banco = Banco(tmp_path, cfg=COMPLETA)
+    banco.compra()
+    assert banco.op().valida
+
+
+def test_simulazione_non_allenta_i_controlli_antitruffa():
+    vietati = {"eta_min_ore", "liquidita_min_usd", "lp_bloccata_min_pct", "primi10_max_pct", "creatore_max_pct", "detentori_min", "trader_unici_1h_min"}
+    assert not vietati & set(COMPLETA["simulazione"]["filtri"])
+    assert "puntata_eur" not in COMPLETA["simulazione"]["capitale"]

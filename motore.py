@@ -25,7 +25,9 @@ def prz(x):
 
 class Motore:
     def __init__(self, cfg, archivio, mercato, avvisi, modo, orologio=time.time):
-        self.cfg, self.arc, self.mercato, self.avvisi = cfg, archivio, mercato, avvisi
+        self.base, self.cfg = cfg, regole.per_modo(cfg, modo)
+        self.arc, self.mercato, self.avvisi = archivio, mercato, avvisi
+        self.rischi = {}           # mint -> (istante, report): in simulazione vale 10 minuti
         self.modo, self.ora = modo, orologio
         self.in_conferma = {}      # mint -> prezzo al primo passaggio dei filtri
         self.ultimo_blocco = None
@@ -73,13 +75,22 @@ class Motore:
         unici = self.mercato.trader_unici(e["c"]["coppia"] for e in buone)
         for e in buone:
             c = e["c"]
-            rischio, trader = self.mercato.rischio(c["mint"]), unici.get(c["coppia"])
+            rischio, trader = self.rischio(c["mint"]), unici.get(c["coppia"])
             e["no"] = regole.filtri_rischio(rischio, trader, self.cfg)
             if not e["no"]:
                 e["punti"] = regole.punteggio(c, rischio, trader)
                 if e["punti"] < f["punteggio_min"]:
                     e["no"] = [f"punteggio {e['punti']}"]
+                e["valida"] = not regole.filtri_mercato(c, self.base, ora) and e["punti"] >= self.base["filtri"]["punteggio_min"]
         return esito
+
+    def rischio(self, mint):
+        ts, r = self.rischi.get(mint, (0, None))
+        if self.modo != "sim" or self.ora() - ts > 600:
+            r = self.mercato.rischio(mint)
+            if r:
+                self.rischi[mint] = (self.ora(), r)
+        return r
 
     def cerca(self):
         blocco = self.blocco()
@@ -101,18 +112,18 @@ class Motore:
         prima, self.in_conferma = self.in_conferma, {}
         for e in candidate:
             c = e["c"]
-            if self.arc.gia_vista(self.modo, c["mint"]):
+            if self.arc.gia_vista(self.modo, c["mint"], self.ora() - self.cfg["capitale"]["riacquisto_ore"] * 3600):
                 continue
             if c["prezzo"] < prima.get(c["mint"], float("inf")) * 0.95 and c["mint"] in prima:
                 continue  # scesa oltre il 5% tra i due controlli: riparte da capo
             if c["mint"] not in prima:
                 self.in_conferma[c["mint"]] = c["prezzo"]
             elif not self.blocco():
-                self.segnala(c, e["punti"])
+                self.segnala(c, e["punti"], e["valida"] and not self.arc.gia_vista(self.modo, c["mint"]))
 
-    def segnala(self, c, punti):
+    def segnala(self, c, punti, valida=True):
         op = Operazione(modo=self.modo, mint=c["mint"], coppia=c["coppia"], simbolo=c["simbolo"],
-                        segnale_ts=self.ora(), segnale_prezzo=c["prezzo"], punteggio=punti)
+                        segnale_ts=self.ora(), segnale_prezzo=c["prezzo"], punteggio=punti, valida=int(valida))
         self.arc.salva(op)
         u, puntata = self.cfg["uscita"], self.cfg["capitale"]["puntata_eur"]
         testo = (f"🟢 COMPRA {c['simbolo']} con {eur(puntata)}  (punteggio {punti}/100)\n"
@@ -289,6 +300,7 @@ class Motore:
 
     def cambia_modo(self, modo):
         self.modo, self.in_conferma, self.ultimo_blocco = modo, {}, None
+        self.cfg = regole.per_modo(self.base, modo)
         self.arc.scrivi("modo", modo)
 
     def passa_al_reale(self, parti):
@@ -328,7 +340,7 @@ class Motore:
         return "\n".join(righe)
 
     def esame(self):
-        ops = self.arc.operazioni("sim", "chiusa")
+        ops = [o for o in self.arc.operazioni("sim", "chiusa") if o.valida]
         giorni = (max(o.chiusa_ts for o in ops) - min(o.aperta_ts for o in ops)) / 86400 if ops else 0
         return regole.esame([o.guadagno for o in ops], giorni, self.cfg)
 

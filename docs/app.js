@@ -5,7 +5,7 @@ const QUOTE_OK = new Set(["So11111111111111111111111111111111111111112", "EPjFWd
 const T = CFG.tempi, PUNTATA = CFG.capitale.puntata_eur, CHIAVE = "memebot1", SPARITA = 600;
 const $ = id => document.getElementById(id), ora = () => Date.now() / 1000, dormi = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const euro = x => x.toFixed(2).replace(".", ",") + " €", segno = x => (x < 0 ? "−" : "+") + euro(Math.abs(x));
+const euro = x => x.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+,)/g, ".") + " €", segno = x => (x < 0 ? "−" : "+") + euro(Math.abs(x));
 const pct = x => (x < 0 ? "−" : "+") + Math.abs(x).toFixed(0) + "%";
 const cifra = x => (x >= 1 ? x.toFixed(4) : x.toFixed(Math.min(20, 3 - Math.floor(Math.log10(x > 0 ? x : 1e-9))))).replace(".", ","), prezzo = x => cifra(x) + " $";
 const grande = x => (x >= 1e6 ? (x / 1e6).toFixed(2).replace(".", ",") + " mln" : x >= 1e3 ? Math.round(x / 1e3) + " mila" : Math.round(x || 0)) + " $";
@@ -15,6 +15,10 @@ const tempo = ts => new Date(ts * 1000).toLocaleString("it-IT", { day: "numeric"
 const NUOVO = { modo: "sim", capitale: CFG.capitale.iniziale_eur, pausa: false, n: 0, ops: [], osservate: {}, storia: { sim: [], reale: [] } };
 let S = structuredClone(NUOVO), salvabile = true;
 try { S = { ...S, ...JSON.parse(localStorage.getItem(CHIAVE) || "{}") }; } catch { salvabile = false; }
+/* In simulazione valgono anche i valori di "simulazione": conto più grande e filtri di mercato larghi. Con i soldi veri mai. */
+const LARGHE = { ...CFG, ...Object.fromEntries(Object.entries(CFG.simulazione).map(([k, v]) => [k, { ...CFG[k], ...v }])) };
+const regole = () => S.modo === "sim" ? LARGHE : CFG;
+if (S.capSim !== LARGHE.capitale.iniziale_eur) { S.capSim = LARGHE.capitale.iniziale_eur; S.storia.sim = []; }
 const salva = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(S)); salvabile = true; } catch { salvabile = false; } };
 
 /* ---------- rete: pausa minima per sito, attese crescenti se rifiuta ---------- */
@@ -104,7 +108,7 @@ async function candele(c, tf) {
 /* ---------- conti ---------- */
 const valore = o => R.vendi(o.quantita, o.ultimo_prezzo, o.ultima_liquidita, CFG), guadagno = o => o.incassato - o.spesa;
 const oggi = ts => new Date(ts * 1000).toDateString() === new Date().toDateString();
-const capitale = () => S.modo === "reale" ? S.capitale : CFG.capitale.iniziale_eur;
+const capitale = () => S.modo === "reale" ? S.capitale : LARGHE.capitale.iniziale_eur;
 function situazione() {
   const usate = S.ops.filter(o => o.modo === S.modo && ["aperta", "chiusa"].includes(o.stato));
   const aperte = usate.filter(o => o.stato === "aperta"), chiuse = usate.filter(o => o.stato === "chiusa");
@@ -115,10 +119,10 @@ function situazione() {
 function blocco() {
   if (S.pausa) return "in pausa";
   const s = situazione(), n = S.ops.filter(o => o.modo === S.modo && o.stato === "segnale").length;
-  return R.blocco(s.cassa - n * PUNTATA, s.patrimonio, s.aperte.length + n, s.oggiN + n, s.oggiPnl, CFG);
+  return R.blocco(s.cassa - n * PUNTATA, s.patrimonio, s.aperte.length + n, s.oggiN + n, s.oggiPnl, regole());
 }
 function esame() {
-  const c = S.ops.filter(o => o.modo === "sim" && o.stato === "chiusa");
+  const c = S.ops.filter(o => o.modo === "sim" && o.stato === "chiusa" && o.valida !== false);
   const giorni = c.length ? (Math.max(...c.map(o => o.chiusa_ts)) - Math.min(...c.map(o => o.aperta_ts))) / 86400 : 0;
   return R.esame(c.map(guadagno), giorni, CFG);
 }
@@ -138,11 +142,21 @@ function registraConto() {
 }
 
 /* ---------- ricerca ---------- */
+const rischi = new Map();
+/* Report antitruffa: in simulazione vale 10 minuti, con i soldi veri si rilegge sempre. */
+async function rischioDi(mint) {
+  const v = rischi.get(mint);
+  if (v && S.modo === "sim" && ora() - v[0] < 600) return v[1];
+  const rep = await prendi(RC, `/tokens/${mint}/report`);
+  if (!rep?.mint) return null;
+  rischi.set(mint, [ora(), R.leggiRischio(rep)]);
+  return rischi.get(mint)[1];
+}
 let monete = [], inConferma = new Map(), testoRicerca = "Prima ricerca in corso…", ricercaIn = 0, cercando = false;
 async function cerca() {
   const no = blocco();
   if (no) { testoRicerca = `Niente nuovi acquisti: ${no}.`; inConferma.clear(); return; }
-  const f = CFG.filtri, trovate = await scopri(), t = ora();
+  const f = regole().filtri, trovate = await scopri(), t = ora();
   for (const [m, creata] of trovate) if (creata && !S.osservate[m]) S.osservate[m] = creata;
   for (const [m, creata] of Object.entries(S.osservate)) if (creata < t - f.eta_max_ore * 3600) delete S.osservate[m];
   const mature = Object.entries(S.osservate).filter(e => e[1] <= t - f.eta_min_ore * 3600).sort((a, b) => b[1] - a[1]).slice(0, 600).map(e => e[0]);
@@ -152,12 +166,13 @@ async function cerca() {
     if (t - c.creata > f.eta_min_ore * 3600 && (c.liquidita || 0) < f.liquidita_min_usd / 3) delete S.osservate[m];
     else if (c.creata && !S.osservate[m] && t - c.creata < f.eta_max_ore * 3600) S.osservate[m] = c.creata;
   }
-  const esito = [...coppie.values()].map(c => ({ c, no: R.filtriMercato(c, CFG, ora()), punti: null })), buone = esito.filter(e => !e.no.length);
+  const esito = [...coppie.values()].map(c => ({ c, no: R.filtriMercato(c, regole(), ora()), punti: null })), buone = esito.filter(e => !e.no.length);
   if (buone.length) await traderUnici(buone.map(e => e.c.coppia));
   for (const e of buone) {
-    const rep = await prendi(RC, `/tokens/${e.c.mint}/report`), rischio = rep?.mint ? R.leggiRischio(rep) : null, trader = unici.get(e.c.coppia)?.[1];
-    e.no = R.filtriRischio(rischio, trader, CFG);
-    if (!e.no.length) { e.punti = R.punteggio(e.c, rischio, trader); if (e.punti < f.punteggio_min) e.no = [`punteggio ${e.punti}`]; }
+    const rischio = await rischioDi(e.c.mint), trader = unici.get(e.c.coppia)?.[1];
+    e.no = R.filtriRischio(rischio, trader, regole());
+    if (!e.no.length) { e.punti = R.punteggio(e.c, rischio, trader); if (e.punti < f.punteggio_min) e.no = [`punteggio ${e.punti}`];
+      e.valida = !R.filtriMercato(e.c, CFG, ora()).length && e.punti >= CFG.filtri.punteggio_min; }
   }
   const peso = e => e.no.length + e.no.includes("troppo vecchia");
   monete = esito.sort((a, b) => peso(a) - peso(b) || (b.c.liquidita || 0) - (a.c.liquidita || 0));
@@ -165,11 +180,13 @@ async function cerca() {
   inConferma = new Map();
   testoRicerca = esito.length ? `${esito.length} ${esito.length === 1 ? "moneta esaminata" : "monete esaminate"}, ${candidate.length} ${candidate.length === 1 ? "candidata" : "candidate"} alle ${new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`
     : "Le fonti dei dati non rispondono, riprovo tra poco.";
-  for (const { c, punti } of candidate) {
-    if (S.ops.some(o => o.modo === S.modo && o.mint === c.mint)) continue;
+  const attesa = regole().capitale.riacquisto_ore * 3600;
+  for (const { c, punti, valida } of candidate) {
+    const gia = S.ops.filter(o => o.modo === S.modo && o.mint === c.mint);
+    if (gia.some(o => ["segnale", "aperta"].includes(o.stato) || Math.max(o.chiusa_ts, o.segnale_ts || 0) >= ora() - attesa)) continue;
     if (!prima.has(c.mint)) inConferma.set(c.mint, c.prezzo);
     else if (c.prezzo >= prima.get(c.mint) * .95 && !blocco()) {
-      S.ops.push({ id: ++S.n, modo: S.modo, mint: c.mint, coppia: c.coppia, simbolo: c.simbolo, segnale_ts: ora(), segnale_prezzo: c.prezzo, punteggio: punti,
+      S.ops.push({ id: ++S.n, modo: S.modo, mint: c.mint, coppia: c.coppia, simbolo: c.simbolo, segnale_ts: ora(), segnale_prezzo: c.prezzo, punteggio: punti, valida: valida && !gia.length,
         stato: "segnale", aperta_ts: 0, prezzo_entrata: 0, liquidita_entrata: 0, spesa: 0, quantita: 0, incassato: 0, massimo: 0, obiettivo_fatto: 0,
         ultimo_prezzo: c.prezzo, ultima_liquidita: c.liquidita, visto_ts: ora(), vendita_quota: 0, vendita_motivo: "", vendita_ts: 0, chiusa_ts: 0, motivo: "", vendite: [] });
       suona();
@@ -315,7 +332,7 @@ function statistiche(chiuse) {
 const griglia = v => v.map(([t, x, s]) => `<div><small>${t}</small><b class="${s ? verso(s) : ""}">${x}</b></div>`).join("");
 const metro = (t, testo, quota, allerta) => `<li class="metro" style="--v:${Math.max(0, Math.min(100, 100 * quota)).toFixed(0)}%${allerta ? ";--c:var(--giuf)" : ""}"><span>${t}</span><b>${testo}</b></li>`;
 function disegna() {
-  const s = situazione(), cap = capitale(), diff = s.patrimonio - cap, k = CFG.capitale, investito = s.aperte.reduce((a, o) => a + valore(o), 0);
+  const s = situazione(), cap = capitale(), diff = s.patrimonio - cap, k = regole().capitale, investito = s.aperte.reduce((a, o) => a + valore(o), 0);
   $("soldi").textContent = euro(s.patrimonio);
   $("sotto").innerHTML = `<span class="${diff ? verso(diff) : "muto"}">${segno(diff)} (${(diff < 0 ? "−" : "+") + Math.abs(100 * diff / cap).toFixed(1).replace(".", ",")}%)</span> <span class="muto">da ${euro(cap)}${S.modo === "sim" ? ", soldi finti" : ", soldi veri"}</span>`;
   $("cerca").textContent = testoRicerca;
@@ -335,9 +352,9 @@ function disegna() {
     $("attive").innerHTML = vive.map(carta).join("") || `<div class="vuota">Nessuna operazione aperta. L'app compra da sola in simulazione quando una moneta supera tutti i filtri per due controlli di fila.</div>`;
   $("nposizioni").textContent = vive.length ? `${vive.length} adesso` : "";
   $("nincorso").textContent = vive.length ? `${vive.length} su ${k.max_posizioni}` : "";
-  $("incorso").innerHTML = vive.map(o => { const x = valore(o) + guadagno(o); return `<li><button class="moneta" data-vai="operazioni">${logo(o.simbolo, viste.get(o.coppia)?.logo)}<span><b>${esc(o.simbolo)}</b><small>${o.vendita_quota ? "in vendita: " + esc(o.vendita_motivo) : o.stato === "segnale" ? "acquisto in arrivo" : `chiude tra <span data-fine="${o.aperta_ts + CFG.uscita.durata_max_ore * 3600}">${mancano(o.aperta_ts + CFG.uscita.durata_max_ore * 3600)}</span>`}</small></span><span></span>
+  $("incorso").innerHTML = vive.slice(0, 5).map(o => { const x = valore(o) + guadagno(o); return `<li><button class="moneta" data-vai="operazioni">${logo(o.simbolo, viste.get(o.coppia)?.logo)}<span><b>${esc(o.simbolo)}</b><small>${o.vendita_quota ? "in vendita: " + esc(o.vendita_motivo) : o.stato === "segnale" ? "acquisto in arrivo" : `chiude tra <span data-fine="${o.aperta_ts + CFG.uscita.durata_max_ore * 3600}">${mancano(o.aperta_ts + CFG.uscita.durata_max_ore * 3600)}</span>`}</small></span><span></span>
     <span>${o.stato === "aperta" ? `<b class="${verso(x)}">${segno(x)}</b><span class="${verso(x)}">${pct(100 * x / o.spesa)}</span>` : euro(PUNTATA)}</span></button></li>`; }).join("") || `<li class="vuota">Nessuna operazione aperta adesso.</li>`;
-  const q = vive.filter(o => o.vendita_quota || (o.stato === "segnale" && o.modo === "reale")).length, persi = Math.max(0, -s.oggiPnl);
+  const q = vive.filter(o => o.modo === "reale" && (o.vendita_quota || o.stato === "segnale")).length, persi = Math.max(0, -s.oggiPnl);
   if (q > urgenti) mostra("operazioni");
   urgenti = q;
   $("quanti").hidden = !q; $("quanti").textContent = q;
@@ -363,7 +380,7 @@ const CONTROLLI = [["Età", eta, ["troppo giovane", "troppo vecchia"]], ["Liquid
 function dettagli(coppia) {
   const o = S.ops.findLast(x => x.coppia === coppia && x.modo === S.modo && x.stato !== "annullata") || null, e = monete.find(x => x.c.coppia === coppia), c = viste.get(coppia) || (o && { coppia, mint: o.mint, simbolo: o.simbolo, prezzo: o.ultimo_prezzo });
   if (!c || c.acquisti_1h === undefined) return { c, op: o, controlli: [] };
-  const no = R.filtriMercato(c, CFG, ora()), controlli = CONTROLLI.map(([t, f, v]) => [t, f(c), !v.some(x => no.includes(x))]);
+  const no = R.filtriMercato(c, regole(), ora()), controlli = CONTROLLI.map(([t, f, v]) => [t, f(c), !v.some(x => no.includes(x))]);
   const note = new Set(CONTROLLI.flatMap(x => x[2])), rischi = e?.no.filter(x => !note.has(x)) || [];
   controlli.push(["Controllo antitruffa", rischi.length ? rischi.map(breve).join(", ") : e && !e.no.length ? `superato, punteggio ${voto(e.punti)}` : "dopo gli altri filtri", rischi.length ? false : e && !e.no.length ? true : null]);
   return { c, op: o, controlli };

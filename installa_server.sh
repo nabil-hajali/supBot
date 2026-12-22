@@ -162,7 +162,9 @@ def prz(x):
 
 class Motore:
     def __init__(self, cfg, archivio, mercato, avvisi, modo, orologio=time.time):
-        self.cfg, self.arc, self.mercato, self.avvisi = cfg, archivio, mercato, avvisi
+        self.base, self.cfg = cfg, regole.per_modo(cfg, modo)
+        self.arc, self.mercato, self.avvisi = archivio, mercato, avvisi
+        self.rischi = {}           # mint -> (istante, report): in simulazione vale 10 minuti
         self.modo, self.ora = modo, orologio
         self.in_conferma = {}      # mint -> prezzo al primo passaggio dei filtri
         self.ultimo_blocco = None
@@ -210,13 +212,22 @@ class Motore:
         unici = self.mercato.trader_unici(e["c"]["coppia"] for e in buone)
         for e in buone:
             c = e["c"]
-            rischio, trader = self.mercato.rischio(c["mint"]), unici.get(c["coppia"])
+            rischio, trader = self.rischio(c["mint"]), unici.get(c["coppia"])
             e["no"] = regole.filtri_rischio(rischio, trader, self.cfg)
             if not e["no"]:
                 e["punti"] = regole.punteggio(c, rischio, trader)
                 if e["punti"] < f["punteggio_min"]:
                     e["no"] = [f"punteggio {e['punti']}"]
+                e["valida"] = not regole.filtri_mercato(c, self.base, ora) and e["punti"] >= self.base["filtri"]["punteggio_min"]
         return esito
+
+    def rischio(self, mint):
+        ts, r = self.rischi.get(mint, (0, None))
+        if self.modo != "sim" or self.ora() - ts > 600:
+            r = self.mercato.rischio(mint)
+            if r:
+                self.rischi[mint] = (self.ora(), r)
+        return r
 
     def cerca(self):
         blocco = self.blocco()
@@ -238,18 +249,18 @@ class Motore:
         prima, self.in_conferma = self.in_conferma, {}
         for e in candidate:
             c = e["c"]
-            if self.arc.gia_vista(self.modo, c["mint"]):
+            if self.arc.gia_vista(self.modo, c["mint"], self.ora() - self.cfg["capitale"]["riacquisto_ore"] * 3600):
                 continue
             if c["prezzo"] < prima.get(c["mint"], float("inf")) * 0.95 and c["mint"] in prima:
                 continue  # scesa oltre il 5% tra i due controlli: riparte da capo
             if c["mint"] not in prima:
                 self.in_conferma[c["mint"]] = c["prezzo"]
             elif not self.blocco():
-                self.segnala(c, e["punti"])
+                self.segnala(c, e["punti"], e["valida"] and not self.arc.gia_vista(self.modo, c["mint"]))
 
-    def segnala(self, c, punti):
+    def segnala(self, c, punti, valida=True):
         op = Operazione(modo=self.modo, mint=c["mint"], coppia=c["coppia"], simbolo=c["simbolo"],
-                        segnale_ts=self.ora(), segnale_prezzo=c["prezzo"], punteggio=punti)
+                        segnale_ts=self.ora(), segnale_prezzo=c["prezzo"], punteggio=punti, valida=int(valida))
         self.arc.salva(op)
         u, puntata = self.cfg["uscita"], self.cfg["capitale"]["puntata_eur"]
         testo = (f"🟢 COMPRA {c['simbolo']} con {eur(puntata)}  (punteggio {punti}/100)\n"
@@ -426,6 +437,7 @@ class Motore:
 
     def cambia_modo(self, modo):
         self.modo, self.in_conferma, self.ultimo_blocco = modo, {}, None
+        self.cfg = regole.per_modo(self.base, modo)
         self.arc.scrivi("modo", modo)
 
     def passa_al_reale(self, parti):
@@ -465,7 +477,7 @@ class Motore:
         return "\n".join(righe)
 
     def esame(self):
-        ops = self.arc.operazioni("sim", "chiusa")
+        ops = [o for o in self.arc.operazioni("sim", "chiusa") if o.valida]
         giorni = (max(o.chiusa_ts for o in ops) - min(o.aperta_ts for o in ops)) / 86400 if ops else 0
         return regole.esame([o.guadagno for o in ops], giorni, self.cfg)
 
@@ -505,6 +517,13 @@ cat > "$D/regole.py" <<'FINE_FILE_MEMEBOT'
 """Regole pure: filtri, punteggio, costi, uscita, limiti di rischio, esame. Nessun accesso a rete o disco."""
 import math
 import random
+
+
+def per_modo(cfg, modo):
+    """In simulazione valgono anche i valori di [simulazione]; con i soldi veri mai."""
+    if modo != "sim" or "simulazione" not in cfg:
+        return cfg
+    return {**cfg, **{parte: {**cfg[parte], **valori} for parte, valori in cfg["simulazione"].items()}}
 
 
 # ---------- ingresso ----------
@@ -906,6 +925,7 @@ class Operazione:
     avviso_ts: float = 0.0
     chiusa_ts: float = 0.0
     motivo: str = ""
+    valida: int = 1               # conta per l'esame: passa anche i filtri severi dei soldi veri
     id: int | None = None
 
     @property
@@ -922,6 +942,8 @@ class Archivio:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute(f"CREATE TABLE IF NOT EXISTS operazioni (id INTEGER PRIMARY KEY, {', '.join(CAMPI)})")
+        if "valida" not in [r["name"] for r in self.db.execute("PRAGMA table_info(operazioni)")]:
+            self.db.execute("ALTER TABLE operazioni ADD COLUMN valida DEFAULT 1")
         self.db.execute("CREATE TABLE IF NOT EXISTS osservate (mint TEXT PRIMARY KEY, creata REAL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS impostazioni (chiave TEXT PRIMARY KEY, valore TEXT)")
 
@@ -959,8 +981,10 @@ class Archivio:
             q += f" AND stato IN ({', '.join('?' * len(stati))})"
         return [Operazione(**dict(r)) for r in self.db.execute(q + " ORDER BY id", [modo, *stati])]
 
-    def gia_vista(self, modo, mint):
-        return self.db.execute("SELECT 1 FROM operazioni WHERE modo=? AND mint=?", (modo, mint)).fetchone() is not None
+    def gia_vista(self, modo, mint, da=0):
+        """La moneta è in corso, oppure è stata segnalata o chiusa dopo l'istante `da`."""
+        q = "SELECT 1 FROM operazioni WHERE modo=? AND mint=? AND (stato IN ('segnale', 'aperta') OR max(chiusa_ts, segnale_ts) >= ?)"
+        return self.db.execute(q, (modo, mint, da)).fetchone() is not None
 
     def osserva(self, trovate):
         self.db.executemany("INSERT OR IGNORE INTO osservate VALUES (?, ?)", trovate.items())
@@ -1091,6 +1115,7 @@ max_posizioni = 3            # monete aperte insieme
 max_operazioni_giorno = 8
 perdita_max_giorno_eur = 10  # oltre questa perdita, stop fino a domani
 capitale_minimo_eur = 25     # sotto questa cifra il bot smette di comprare: esperimento finito
+riacquisto_ore = 8760        # la stessa moneta non si ricompra
 
 [costi]                      # stime prudenti, usate nella simulazione
 commissione_pct = 2.1        # per ogni operazione: circa 1,2% PumpSwap + 0,85% app wallet
@@ -1099,7 +1124,7 @@ fisso_eur = 0.05             # costo di rete per operazione
 eur_usd = 1.15               # approssimato: serve solo a stimare l'effetto sul prezzo
 
 [tempi]
-controllo_posizioni_sec = 10
+controllo_posizioni_sec = 5
 ricerca_sec = 60
 ritardo_umano_sec = 45       # in simulazione compra/vende dopo questo ritardo, come faresti tu a mano
 scadenza_segnale_sec = 300   # un segnale di acquisto reale vale 5 minuti
@@ -1133,11 +1158,33 @@ obiettivo_pct = 45           # a +45% vendi metà...
 quota_obiettivo = 0.5
 trailing_da_pct = 25         # ...e da un massimo di +25% in su
 trailing_pct = 25            # vendi se scende del 25% dal massimo
-stallo_ore = 3               # se dopo 3 ore non è almeno a +10%, esci
+stallo_ore = 0.25            # uguale alla durata massima = regola spenta
 stallo_min_pct = 10
-durata_max_ore = 12
+durata_max_ore = 0.25        # 15 minuti, poi vende comunque
 fuga_liquidita_pct = 40      # liquidità -40% dall'ingresso: esci subito
 rincorsa_max_pct = 8         # se dal segnale è già salita più di così, non comprare
+
+# In simulazione si fanno molte più operazioni, per imparare in fretta: conto finto più grande e filtri di mercato larghi.
+# La puntata e i controlli antitruffa restano uguali. L'esame conta solo le operazioni che passano anche i filtri severi.
+[simulazione.capitale]
+iniziale_eur = 1000.0
+max_posizioni = 20
+max_operazioni_giorno = 200
+perdita_max_giorno_eur = 200
+capitale_minimo_eur = 500
+riacquisto_ore = 1
+
+[simulazione.filtri]
+eta_max_ore = 24.0
+capitalizzazione_max_usd = 20000000
+liquidita_su_cap_min = 0.02
+volume_1h_min_usd = 5000
+scambi_1h_min = 60
+variazione_5m_min = -20
+variazione_5m_max = 40
+variazione_1h_min = -60
+variazione_1h_max = 400
+punteggio_min = 0
 
 [esame]                      # la simulazione deve superarlo prima dei soldi veri
 operazioni_min = 40

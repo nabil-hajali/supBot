@@ -7,6 +7,7 @@ max_posizioni = 3            # monete aperte insieme
 max_operazioni_giorno = 8
 perdita_max_giorno_eur = 10  # oltre questa perdita, stop fino a domani
 capitale_minimo_eur = 25     # sotto questa cifra il bot smette di comprare: esperimento finito
+riacquisto_ore = 8760        # la stessa moneta non si ricompra
 
 [costi]                      # stime prudenti, usate nella simulazione
 commissione_pct = 2.1        # per ogni operazione: circa 1,2% PumpSwap + 0,85% app wallet
@@ -54,6 +55,28 @@ stallo_min_pct = 10
 durata_max_ore = 0.25        # 15 minuti, poi vende comunque
 fuga_liquidita_pct = 40      # liquidità -40% dall'ingresso: esci subito
 rincorsa_max_pct = 8         # se dal segnale è già salita più di così, non comprare
+
+# In simulazione si fanno molte più operazioni, per imparare in fretta: conto finto più grande e filtri di mercato larghi.
+# La puntata e i controlli antitruffa restano uguali. L'esame conta solo le operazioni che passano anche i filtri severi.
+[simulazione.capitale]
+iniziale_eur = 1000.0
+max_posizioni = 20
+max_operazioni_giorno = 200
+perdita_max_giorno_eur = 200
+capitale_minimo_eur = 500
+riacquisto_ore = 1
+
+[simulazione.filtri]
+eta_max_ore = 24.0
+capitalizzazione_max_usd = 20000000
+liquidita_su_cap_min = 0.02
+volume_1h_min_usd = 5000
+scambi_1h_min = 60
+variazione_5m_min = -20
+variazione_5m_max = 40
+variazione_1h_min = -60
+variazione_1h_max = 400
+punteggio_min = 0
 
 [esame]                      # la simulazione deve superarlo prima dei soldi veri
 operazioni_min = 40

@@ -4,7 +4,7 @@ import random
 import pytest
 
 import allena
-from test_bot import CFG, COPPIA, RISCHIO, T0, Banco
+from test_bot import CFG, COMPLETA, COPPIA, RISCHIO, T0, Banco
 
 
 def crea_dati(tmp_path, prezzi, passo=5):
@@ -43,3 +43,17 @@ def test_non_sbircia_il_futuro(tmp_path):
     dati = crea_dati(tmp_path, [1.0, 2.0, 3.0])
     assert dati.a(COPPIA["coppia"], T0 + 7)["prezzo"] == 2.0
     assert dati.a(COPPIA["coppia"], T0 - 1) is None and dati.a(COPPIA["coppia"], T0 + 100) is None
+
+
+def test_esplora_legge_i_dati_registrati(tmp_path):
+    crea_dati(tmp_path, [1.0] * 40)
+    banco = Banco(tmp_path, cfg=COMPLETA)
+    banco.b.mercato = allena.MercatoDaDati(tmp_path / "a.db", orologio=lambda: banco.t)
+    banco.t = T0 + 10
+    banco.segnale()
+    banco.avanti(50)
+    assert banco.op().stato == "aperta" and banco.op().prezzo_entrata == 1.0
+    with pytest.raises(allena.ErroreFonte):
+        banco.t += 3600
+        banco.b.mercato.prezzi([COPPIA["coppia"]])
+

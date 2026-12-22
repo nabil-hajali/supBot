@@ -5,7 +5,7 @@
 <title>Memebot</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="versione" content="6">
+<meta name="versione" content="7">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -164,6 +164,7 @@ nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
     <div class="numeri" id="numeri"></div>
     <div id="perop"></div>
     <h2>Requisiti per i soldi veri <small id="nesame"></small></h2>
+    <p class="muto">In simulazione i filtri di mercato sono più larghi, per fare più operazioni. Qui contano solo quelle che passano anche i filtri severi dei soldi veri.</p>
     <ul class="lista" id="esame"></ul>
     <h2>Informazioni</h2>
     <p>L'app lavora solo mentre è aperta e lo schermo è acceso. Se la chiudi, non può avvisarti di vendere.</p>
@@ -183,7 +184,7 @@ nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
 <dialog id="dlg"><h3 id="dt"></h3><div id="dc"></div><div class="tasti"><button class="chiaro" id="dno">Annulla</button><button id="dsi">Conferma</button></div></dialog>
 <script id="regole">
 "use strict";
-const CFG = /*CONFIG*/{"capitale": {"iniziale_eur": 50.0, "puntata_eur": 5.0, "max_posizioni": 3, "max_operazioni_giorno": 8, "perdita_max_giorno_eur": 10, "capitale_minimo_eur": 25}, "costi": {"commissione_pct": 2.1, "slittamento_pct": 1.0, "fisso_eur": 0.05, "eur_usd": 1.15}, "tempi": {"controllo_posizioni_sec": 5, "ricerca_sec": 60, "ritardo_umano_sec": 45, "scadenza_segnale_sec": 300, "ripeti_avviso_vendita_sec": 120}, "filtri": {"eta_min_ore": 1.0, "eta_max_ore": 12.0, "liquidita_min_usd": 15000, "capitalizzazione_min_usd": 40000, "capitalizzazione_max_usd": 3000000, "liquidita_su_cap_min": 0.05, "volume_1h_min_usd": 15000, "volume_su_liquidita_max": 30, "scambi_1h_min": 150, "vendite_su_acquisti_min": 0.35, "trader_unici_1h_min": 100, "variazione_5m_min": -5, "variazione_5m_max": 15, "variazione_1h_min": 5, "variazione_1h_max": 150, "lp_bloccata_min_pct": 85, "primi10_max_pct": 30, "creatore_max_pct": 5, "detentori_min": 300, "punteggio_min": 55}, "uscita": {"stop_loss_pct": 25, "obiettivo_pct": 45, "quota_obiettivo": 0.5, "trailing_da_pct": 25, "trailing_pct": 25, "stallo_ore": 0.25, "stallo_min_pct": 10, "durata_max_ore": 0.25, "fuga_liquidita_pct": 40, "rincorsa_max_pct": 8}, "esame": {"operazioni_min": 40, "giorni_min": 7, "fiducia_min_pct": 80}};
+const CFG = /*CONFIG*/{"capitale": {"iniziale_eur": 50.0, "puntata_eur": 5.0, "max_posizioni": 3, "max_operazioni_giorno": 8, "perdita_max_giorno_eur": 10, "capitale_minimo_eur": 25, "riacquisto_ore": 8760}, "costi": {"commissione_pct": 2.1, "slittamento_pct": 1.0, "fisso_eur": 0.05, "eur_usd": 1.15}, "tempi": {"controllo_posizioni_sec": 5, "ricerca_sec": 60, "ritardo_umano_sec": 45, "scadenza_segnale_sec": 300, "ripeti_avviso_vendita_sec": 120}, "filtri": {"eta_min_ore": 1.0, "eta_max_ore": 12.0, "liquidita_min_usd": 15000, "capitalizzazione_min_usd": 40000, "capitalizzazione_max_usd": 3000000, "liquidita_su_cap_min": 0.05, "volume_1h_min_usd": 15000, "volume_su_liquidita_max": 30, "scambi_1h_min": 150, "vendite_su_acquisti_min": 0.35, "trader_unici_1h_min": 100, "variazione_5m_min": -5, "variazione_5m_max": 15, "variazione_1h_min": 5, "variazione_1h_max": 150, "lp_bloccata_min_pct": 85, "primi10_max_pct": 30, "creatore_max_pct": 5, "detentori_min": 300, "punteggio_min": 55}, "uscita": {"stop_loss_pct": 25, "obiettivo_pct": 45, "quota_obiettivo": 0.5, "trailing_da_pct": 25, "trailing_pct": 25, "stallo_ore": 0.25, "stallo_min_pct": 10, "durata_max_ore": 0.25, "fuga_liquidita_pct": 40, "rincorsa_max_pct": 8}, "simulazione": {"capitale": {"iniziale_eur": 1000.0, "max_posizioni": 20, "max_operazioni_giorno": 200, "perdita_max_giorno_eur": 200, "capitale_minimo_eur": 500, "riacquisto_ore": 1}, "filtri": {"eta_max_ore": 24.0, "capitalizzazione_max_usd": 20000000, "liquidita_su_cap_min": 0.02, "volume_1h_min_usd": 5000, "scambi_1h_min": 60, "variazione_5m_min": -20, "variazione_5m_max": 40, "variazione_1h_min": -60, "variazione_1h_max": 400, "punteggio_min": 0}}, "esame": {"operazioni_min": 40, "giorni_min": 7, "fiducia_min_pct": 80}};
 /* Stesse regole di regole.py: test_web.py confronta le due versioni. */
 const R = {
   filtriMercato(c, cfg, ora) {
@@ -295,7 +296,7 @@ const R = {
 };
 </script>
 <script src="lightweight-charts-5.3.0.js"></script>
-<script src="grafici.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="grafici.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

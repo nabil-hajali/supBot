@@ -1,6 +1,7 @@
 """Allenamento: registra il mercato dal vivo, opera in simulazione e confronta regole diverse sui dati registrati.
 
 python allena.py registra --minuti 115
+python allena.py esplora --minuti 100    (mentre registra è attivo: molte operazioni finte con filtri di mercato larghi)
 python allena.py prova
 
 La prova sceglie le regole sulla prima parte dei dati e le giudica sull'ultima, che non ha mai visto.
@@ -107,6 +108,7 @@ def controlla_rischi(percorso, mercato, fine):
 def registra(minuti):
     logging.basicConfig(filename=QUI / "memebot.log", level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     cfg = tomllib.loads((QUI / "config.toml").read_text(encoding="utf-8"))
+    del cfg["simulazione"]  # questo conto finto usa le regole severe dei soldi veri; quelle larghe le usa `esplora`
     dati, fine = QUI / "allenamento.db", threading.Event()
     mercato = MercatoRegistrato(dati)
     motore = Motore(cfg, Archivio(QUI / "memebot.db"), mercato, Avvisi(), "sim")
@@ -119,6 +121,60 @@ def registra(minuti):
         fine.set()
         for f in fili:
             f.join(20)
+    print("\n" + motore.riepilogo())
+
+
+# ---------- esplorazione: tante operazioni finte, per raccogliere esperienza ----------
+class MercatoDaDati:
+    """Legge ciò che `registra` sta salvando: nessuna richiesta in più ai siti."""
+
+    def __init__(self, percorso, orologio=time.time):
+        self.db, self.ora = apri(percorso), orologio
+
+    def _foto(self):
+        ora = self.ora()
+        righe = self.db.execute(f"SELECT {', '.join(FOTO)} FROM foto WHERE ts > ? AND ts <= ? ORDER BY ts", (ora - 60, ora)).fetchall()
+        if not righe:
+            raise ErroreFonte("la registrazione è ferma")
+        esito = {}
+        for riga_ in righe:
+            f = dict(zip(FOTO, riga_))
+            esito[f["coppia"]] = {**f, "url": f"https://dexscreener.com/solana/{f['coppia']}"}
+        return esito
+
+    def scopri(self):
+        return {f["mint"]: f["creata"] for f in self._foto().values()}
+
+    def coppie_per_mint(self, mint):
+        return {f["mint"]: f for f in self._foto().values() if f["mint"] in mint}
+
+    def prezzi(self, coppie):
+        foto = self._foto()
+        return {c: foto[c] for c in coppie if c in foto}
+
+    def trader_unici(self, coppie):
+        foto, esito = self._foto(), {}
+        for c in coppie:
+            r = self.db.execute("SELECT compratori, venditori, unici FROM trader WHERE coppia=? AND ts>? ORDER BY ts DESC LIMIT 1", (c, self.ora() - 900)).fetchone()
+            if r or c in foto:
+                esito[c] = r or stima_trader(foto[c])
+        return esito
+
+    def rischio(self, mint):
+        r = self.db.execute("SELECT dati FROM rischi WHERE mint=? ORDER BY ts DESC LIMIT 1", (mint,)).fetchone()
+        return json.loads(r[0]) if r else None
+
+
+def stima_trader(f):
+    """Stima prudente dagli scambi, quando il numero di trader unici non è disponibile."""
+    return f["acquisti_1h"] * .45, f["vendite_1h"] * .45, (f["acquisti_1h"] + f["vendite_1h"]) * .35
+
+
+def esplora(minuti):
+    logging.basicConfig(filename=QUI / "esplora.log", level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    cfg = tomllib.loads((QUI / "config.toml").read_text(encoding="utf-8"))
+    motore = Motore(cfg, Archivio(QUI / "esplora.db"), MercatoDaDati(QUI / "allenamento.db"), Avvisi(), "sim")
+    motore.gira(minuti * 60)
     print("\n" + motore.riepilogo())
 
 
@@ -146,7 +202,7 @@ class Dati:
     def trader_a(self, f):
         """Trader unici noti in quel momento, altrimenti una stima prudente dagli scambi."""
         noti = [x for ts, x in self.trader.get(f["coppia"], []) if f["ts"] - 900 <= ts <= f["ts"]]
-        return noti[-1] if noti else (f["acquisti_1h"] * .45, f["vendite_1h"] * .45, (f["acquisti_1h"] + f["vendite_1h"]) * .35)
+        return noti[-1] if noti else stima_trader(f)
 
 
 def rigioca(dati, coppia, t_segnale, prezzo_segnale, cfg):
@@ -249,7 +305,7 @@ def prova(percorso, quota=.6):
         provate += len(scelte)
         migliore = max([migliore, *scelte], key=lambda c: voto(valuta(dati, c, dati.inizio, meta)))
     print(f"Combinazioni provate: {provate}\n")
-    for nome, c in (("regole attuali", cfg), ("regole allenate", migliore)):
+    for nome, c in (("regole severe", cfg), ("regole larghe", regole.per_modo(cfg, "sim")), ("regole allenate", migliore)):
         print(riga(nome + ", allenamento", valuta(dati, c, dati.inizio, meta)))
         print(riga(nome + ", verifica", valuta(dati, c, meta, dati.fine)))
     diverse = {p: {k: v for k, v in migliore[p].items() if v != cfg[p][k]} for p in ("filtri", "uscita")}
@@ -262,7 +318,9 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("registra", help="opera in simulazione e registra il mercato")
     r.add_argument("--minuti", type=float, default=115)
+    e = sub.add_parser("esplora", help="molte operazioni finte con filtri di mercato larghi, mentre registra è attivo")
+    e.add_argument("--minuti", type=float, default=100)
     p = sub.add_parser("prova", help="confronta regole diverse sui dati registrati")
     p.add_argument("--dati", default=QUI / "allenamento.db")
     args = ap.parse_args()
-    registra(args.minuti) if args.cmd == "registra" else prova(args.dati)
+    prova(args.dati) if args.cmd == "prova" else {"registra": registra, "esplora": esplora}[args.cmd](args.minuti)

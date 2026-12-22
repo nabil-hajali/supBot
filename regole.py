@@ -3,6 +3,13 @@ import math
 import random
 
 
+def per_modo(cfg, modo):
+    """In simulazione valgono anche i valori di [simulazione]; con i soldi veri mai."""
+    if modo != "sim" or "simulazione" not in cfg:
+        return cfg
+    return {**cfg, **{parte: {**cfg[parte], **valori} for parte, valori in cfg["simulazione"].items()}}
+
+
 # ---------- ingresso ----------
 def filtri_mercato(c, cfg, ora):
     """Motivi di scarto basati su prezzo, liquidità e scambi. Lista vuota = promossa."""

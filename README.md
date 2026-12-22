@@ -98,6 +98,7 @@ Senza Telegram, conferma da un secondo terminale: `python bot.py comprato 12 5` 
 | Guadagno | metà venduta a +45%, il resto quando scende del 25% dal massimo |
 | Perdita | vende a -25%, o se la liquidità cala del 40% |
 | Tempo | esce comunque dopo 15 minuti |
+| Simulazione | conto finto da 1000 €, fino a 20 operazioni insieme e filtri di mercato più larghi, per fare più operazioni. Puntata e controlli antitruffa restano uguali |
 | Freni | stop per oggi a -10 €, stop definitivo a 25 € |
 
 I freni bloccano i nuovi acquisti, non le perdite sulle monete già aperte.

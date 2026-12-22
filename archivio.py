@@ -33,6 +33,7 @@ class Operazione:
     avviso_ts: float = 0.0
     chiusa_ts: float = 0.0
     motivo: str = ""
+    valida: int = 1               # conta per l'esame: passa anche i filtri severi dei soldi veri
     id: int | None = None
 
     @property
@@ -49,6 +50,8 @@ class Archivio:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute(f"CREATE TABLE IF NOT EXISTS operazioni (id INTEGER PRIMARY KEY, {', '.join(CAMPI)})")
+        if "valida" not in [r["name"] for r in self.db.execute("PRAGMA table_info(operazioni)")]:
+            self.db.execute("ALTER TABLE operazioni ADD COLUMN valida DEFAULT 1")
         self.db.execute("CREATE TABLE IF NOT EXISTS osservate (mint TEXT PRIMARY KEY, creata REAL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS impostazioni (chiave TEXT PRIMARY KEY, valore TEXT)")
 
@@ -86,8 +89,10 @@ class Archivio:
             q += f" AND stato IN ({', '.join('?' * len(stati))})"
         return [Operazione(**dict(r)) for r in self.db.execute(q + " ORDER BY id", [modo, *stati])]
 
-    def gia_vista(self, modo, mint):
-        return self.db.execute("SELECT 1 FROM operazioni WHERE modo=? AND mint=?", (modo, mint)).fetchone() is not None
+    def gia_vista(self, modo, mint, da=0):
+        """La moneta è in corso, oppure è stata segnalata o chiusa dopo l'istante `da`."""
+        q = "SELECT 1 FROM operazioni WHERE modo=? AND mint=? AND (stato IN ('segnale', 'aperta') OR max(chiusa_ts, segnale_ts) >= ?)"
+        return self.db.execute(q, (modo, mint, da)).fetchone() is not None
 
     def osserva(self, trovate):
         self.db.executemany("INSERT OR IGNORE INTO osservate VALUES (?, ?)", trovate.items())
