@@ -3,6 +3,7 @@
 // FILE_OPERAZIONI contiene operazioni, diario e apprendimento: l'app sul telefono lo legge. Se esiste, il robot riparte da lì.
 const fs = require("fs"), { chromium } = require("playwright");
 const [, , minuti, cartella, uscita, indirizzo = "https://nabil-hajali.github.io/supBot/"] = process.argv;
+const CHIUDI_MS = 17 * 60000;  // negli ultimi 17 minuti non apre più nulla: così le operazioni in corso si concludono
 const CHIUSE = 800;  // operazioni concluse da pubblicare
 const registro = t => console.log(new Date().toISOString().slice(11, 19), t);
 
@@ -28,9 +29,11 @@ function esporta(S) {
   while (Date.now() < fine) {
     await new Promise(r => setTimeout(r, 15000));
     try {
-      const S = await p.evaluate(() => JSON.parse(localStorage.memebot1));
+      const S = await p.evaluate(() => JSON.parse(localStorage.memebot1)), chiudi = Date.now() > fine - CHIUDI_MS;
+      if (S.pausa !== chiudi) { await p.click("#pausa"); registro(chiudi ? "niente nuove operazioni, concludo quelle aperte" : "riprendo"); }
       const t = JSON.stringify(esporta(S));
       if (t !== ultimo) { fs.writeFileSync(uscita + ".tmp", t); fs.renameSync(uscita + ".tmp", uscita); ultimo = t; }
+      if (chiudi && S.pausa && !S.ripassi.length && !S.ops.some(o => ["segnale", "aperta"].includes(o.stato))) { registro("tutto concluso"); break; }
       if (Date.now() - riga > 120000) {
         riga = Date.now();
         const o = S.ops.filter(x => x.modo === "sim"), ch = o.filter(x => x.stato === "chiusa"), fx = ch.filter(x => x.mercato === "forex");
@@ -40,5 +43,5 @@ function esporta(S) {
     } catch (e) { registro("riapro la pagina: " + String(e.message).split("\n")[0]); await apri(); }
   }
   await c.close();
-  registro("tempo finito");
+  registro("robot spento");
 })().catch(e => { console.error(e); process.exit(1); });
