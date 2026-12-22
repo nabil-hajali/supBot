@@ -5,7 +5,7 @@
 <title>Memebot</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="versione" content="5">
+<meta name="versione" content="6">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -66,7 +66,11 @@ button:focus-visible,.b:focus-visible,input:focus-visible{outline:2px solid var(
 .estremi{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muto)}
 .dati{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin-top:12px}
 .dati span,.lista>li{display:flex;justify-content:space-between;gap:12px}.dati span{font-size:14px}.dati em{font-style:normal;color:var(--muto)}
-#s-conto:not([hidden]){display:flex;flex-direction:column}#s-conto.urgente #posizioni{order:-1}#s-conto.urgente h2{margin-top:16px}
+.soglie{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.soglie div{border-radius:10px;padding:10px 12px;background:#f0604a1f;border-left:3px solid var(--giuf)}.soglie div+div{background:#22a8791f;border-color:var(--suf)}
+.soglie small{display:block;font-size:13px;color:var(--muto)}.soglie b{font-size:17px;font-weight:650;display:block}
+.conto-rovescia{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muto);margin-top:12px}.conto-rovescia b{color:var(--ink);font-weight:620}
+.moneta em{grid-column:2/-1;font-style:normal;font-size:13px;color:var(--muto);display:flex;flex-wrap:wrap;gap:0 14px}
 .vuota{border:1px dashed var(--riga);border-radius:12px;padding:18px;text-align:center;color:var(--muto);font-size:14px}
 .lista>li{padding:11px 0;border-bottom:1px solid var(--riga);align-items:center}.lista>li:last-child{border:0}
 .lista b{white-space:nowrap}
@@ -77,7 +81,7 @@ button:focus-visible,.b:focus-visible,input:focus-visible{outline:2px solid var(
 .scorri button[aria-pressed=true]{background:var(--ink);color:#0d1211}
 .moneta{width:100%;background:none;color:inherit;border-radius:0;padding:11px 0;min-height:60px;font-weight:400;text-align:start;display:grid;grid-template-columns:36px minmax(0,1fr) 56px minmax(82px,auto);gap:2px 11px;align-items:center;border-bottom:1px solid var(--riga)}
 .moneta b{font-weight:620;overflow-wrap:anywhere;display:block;line-height:1.3}.moneta small{font-size:13px;display:block}.moneta small:not([class]){color:var(--muto)}
-.moneta>:last-child{text-align:end}.moneta>span:nth-child(2):has(+span:empty){grid-column:2/4}.moneta>span:empty{display:none}.moneta>svg{width:56px;height:26px}
+.moneta>span:last-of-type{text-align:end}.moneta>span:nth-child(2):has(+span:empty){grid-column:2/4}.moneta>span:empty{display:none}.moneta>svg{width:56px;height:26px}
 .pill{display:inline-block;min-width:62px;text-align:center;border-radius:6px;padding:2px 7px;font-size:13px;font-weight:620;background:#22a87930;color:var(--su)}
 .pill.giu{background:#f0604a30;color:var(--giu)}
 .barre{display:flex;align-items:stretch;gap:2px;height:110px;margin:12px 0 4px;background:linear-gradient(var(--riga),var(--riga)) 0 50%/100% 1px no-repeat}
@@ -115,6 +119,7 @@ nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <g id="i-marchio"><path d="M5 4v16M12 2v16M19 6v16" stroke="#93a19c" stroke-width="1.6"/><rect x="2.5" y="9" width="5" height="8" rx="1" fill="#f0604a"/><rect x="9.5" y="5" width="5" height="9" rx="1" fill="#22a879"/><rect x="16.5" y="9" width="5" height="8" rx="1" fill="#22a879"/></g>
 <g id="i-conto" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 8-9M15 5h5v5M3 21h18"/></g>
+<g id="i-operazioni" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V5M3.5 8.5L7 5l3.5 3.5M17 4v15M13.5 15.5L17 19l3.5-3.5"/></g>
 <g id="i-mercato" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4M7 15v5M17 4v3M17 17v3"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="7" width="5" height="10" rx="1"/></g>
 <g id="i-risultati" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/></g>
 <g id="i-campana" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 10a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7M10 21h4"/></g>
@@ -138,10 +143,16 @@ nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
     <div class="seg" id="periodi" role="group" aria-label="Periodo del grafico"></div>
     <div class="numeri" id="riassunto" style="margin-top:14px"></div>
     <div class="tasti"><button class="chiaro" id="pausa"></button><button class="chiaro" id="attiva"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-campana"/></svg><span>Avvisi sonori</span></button></div>
-    <div id="posizioni"><h2>Posizioni e segnali <small id="nposizioni"></small></h2>
-    <div id="attive"></div></div>
+    <h2>Operazioni in corso <small id="nincorso"></small></h2>
+    <ul id="incorso"></ul>
     <h2>Limiti di rischio</h2>
     <ul class="lista" id="limiti"></ul>
+  </section>
+  <section id="s-operazioni" hidden>
+    <h2>In corso <small id="nposizioni"></small></h2>
+    <div id="attive"></div>
+    <h2>Concluse <small id="nconcluse"></small></h2>
+    <ul id="storico"></ul>
   </section>
   <section id="s-mercato" hidden>
     <h2>Mercato <small id="nmonete"></small></h2>
@@ -154,8 +165,6 @@ nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
     <div id="perop"></div>
     <h2>Requisiti per i soldi veri <small id="nesame"></small></h2>
     <ul class="lista" id="esame"></ul>
-    <h2>Storico</h2>
-    <ul id="storico"></ul>
     <h2>Informazioni</h2>
     <p>L'app lavora solo mentre è aperta e lo schermo è acceso. Se la chiudi, non può avvisarti di vendere.</p>
     <p>I dati restano su questo telefono. Aggiungi l'app alla schermata Home, altrimenti Safari può cancellarli dopo una settimana senza usarla.</p>
@@ -164,17 +173,17 @@ nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
     <p class="muto" style="margin-top:16px">Dati: DexScreener, GeckoTerminal, RugCheck. Grafici: TradingView Lightweight Charts™, © 2026 TradingView, Inc., <a class="muto" href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>. <span id="versione"></span></p>
   </section>
 </main>
-<nav aria-label="Sezioni"><div><button data-s="conto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-conto"/></svg>Conto<span id="quanti" hidden></span></button><button data-s="mercato"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mercato"/></svg>Mercato</button><button data-s="risultati"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-risultati"/></svg>Risultati</button></div></nav>
+<nav aria-label="Sezioni"><div><button data-s="conto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-conto"/></svg>Conto</button><button data-s="operazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-operazioni"/></svg>Operazioni<span id="quanti" hidden></span></button><button data-s="mercato"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mercato"/></svg>Mercato</button><button data-s="risultati"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-risultati"/></svg>Risultati</button></div></nav>
 <dialog id="foglio" aria-labelledby="fnome">
   <div class="testa"><button id="chiudi" aria-label="Indietro"><svg viewBox="0 0 24 24" style="width:24px;height:24px" aria-hidden="true"><use href="#i-indietro"/></svg></button><span id="flogo"></span><div><h3 id="fnome"></h3><span class="muto" id="fsotto"></span></div><span id="fstato"></span></div>
-  <div><div id="fprezzo"></div><div class="quattro" id="fvar"></div><div class="seg" id="tempi" role="group" aria-label="Durata di ogni candela"></div><div class="quattro" id="lettura"></div></div>
+  <div><div id="fprezzo"></div><div class="quattro" id="fvar"></div><div id="fop"></div><div class="seg" id="tempi" role="group" aria-label="Durata di ogni candela"></div><div class="quattro" id="lettura"></div></div>
   <div id="candele"><div id="cstato" class="muto"></div></div>
   <div id="finfo"></div>
 </dialog>
 <dialog id="dlg"><h3 id="dt"></h3><div id="dc"></div><div class="tasti"><button class="chiaro" id="dno">Annulla</button><button id="dsi">Conferma</button></div></dialog>
 <script id="regole">
 "use strict";
-const CFG = /*CONFIG*/{"capitale": {"iniziale_eur": 50.0, "puntata_eur": 5.0, "max_posizioni": 3, "max_operazioni_giorno": 8, "perdita_max_giorno_eur": 10, "capitale_minimo_eur": 25}, "costi": {"commissione_pct": 2.1, "slittamento_pct": 1.0, "fisso_eur": 0.05, "eur_usd": 1.15}, "tempi": {"controllo_posizioni_sec": 10, "ricerca_sec": 60, "ritardo_umano_sec": 45, "scadenza_segnale_sec": 300, "ripeti_avviso_vendita_sec": 120}, "filtri": {"eta_min_ore": 1.0, "eta_max_ore": 12.0, "liquidita_min_usd": 15000, "capitalizzazione_min_usd": 40000, "capitalizzazione_max_usd": 3000000, "liquidita_su_cap_min": 0.05, "volume_1h_min_usd": 15000, "volume_su_liquidita_max": 30, "scambi_1h_min": 150, "vendite_su_acquisti_min": 0.35, "trader_unici_1h_min": 100, "variazione_5m_min": -5, "variazione_5m_max": 15, "variazione_1h_min": 5, "variazione_1h_max": 150, "lp_bloccata_min_pct": 85, "primi10_max_pct": 30, "creatore_max_pct": 5, "detentori_min": 300, "punteggio_min": 55}, "uscita": {"stop_loss_pct": 25, "obiettivo_pct": 45, "quota_obiettivo": 0.5, "trailing_da_pct": 25, "trailing_pct": 25, "stallo_ore": 3, "stallo_min_pct": 10, "durata_max_ore": 12, "fuga_liquidita_pct": 40, "rincorsa_max_pct": 8}, "esame": {"operazioni_min": 40, "giorni_min": 7, "fiducia_min_pct": 80}};
+const CFG = /*CONFIG*/{"capitale": {"iniziale_eur": 50.0, "puntata_eur": 5.0, "max_posizioni": 3, "max_operazioni_giorno": 8, "perdita_max_giorno_eur": 10, "capitale_minimo_eur": 25}, "costi": {"commissione_pct": 2.1, "slittamento_pct": 1.0, "fisso_eur": 0.05, "eur_usd": 1.15}, "tempi": {"controllo_posizioni_sec": 5, "ricerca_sec": 60, "ritardo_umano_sec": 45, "scadenza_segnale_sec": 300, "ripeti_avviso_vendita_sec": 120}, "filtri": {"eta_min_ore": 1.0, "eta_max_ore": 12.0, "liquidita_min_usd": 15000, "capitalizzazione_min_usd": 40000, "capitalizzazione_max_usd": 3000000, "liquidita_su_cap_min": 0.05, "volume_1h_min_usd": 15000, "volume_su_liquidita_max": 30, "scambi_1h_min": 150, "vendite_su_acquisti_min": 0.35, "trader_unici_1h_min": 100, "variazione_5m_min": -5, "variazione_5m_max": 15, "variazione_1h_min": 5, "variazione_1h_max": 150, "lp_bloccata_min_pct": 85, "primi10_max_pct": 30, "creatore_max_pct": 5, "detentori_min": 300, "punteggio_min": 55}, "uscita": {"stop_loss_pct": 25, "obiettivo_pct": 45, "quota_obiettivo": 0.5, "trailing_da_pct": 25, "trailing_pct": 25, "stallo_ore": 0.25, "stallo_min_pct": 10, "durata_max_ore": 0.25, "fuga_liquidita_pct": 40, "rincorsa_max_pct": 8}, "esame": {"operazioni_min": 40, "giorni_min": 7, "fiducia_min_pct": 80}};
 /* Stesse regole di regole.py: test_web.py confronta le due versioni. */
 const R = {
   filtriMercato(c, cfg, ora) {
@@ -286,7 +295,7 @@ const R = {
 };
 </script>
 <script src="lightweight-charts-5.3.0.js"></script>
-<script src="grafici.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="grafici.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

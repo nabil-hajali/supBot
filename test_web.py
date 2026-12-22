@@ -33,7 +33,7 @@ def test_stesse_decisioni():
                  vol_1h=u(0, 2e6), acquisti_1h=r.randint(0, 900), vendite_1h=r.randint(0, 900), var_5m=u(-20, 40), var_1h=u(-50, 200))
         k = dict(truffa=r.random() < .1, conio=r.random() < .1, congelamento=False, estensioni=[], tassa=False, pericoli=r.choice([[], ["x"]]), lp_pct=u(70, 100),
                  detentori=r.randint(100, 3000), primi10_pct=r.choice([None, u(0, 50)]), creatore_pct=u(0, 8), insider=r.randint(0, 80))
-        op = dict(prezzo_entrata=1.0, massimo=u(1, 2), aperta_ts=1e6 - u(0, 13 * 3600), liquidita_entrata=4e4, obiettivo_fatto=r.randint(0, 1))
+        op = dict(prezzo_entrata=1.0, massimo=u(1, 2), aperta_ts=1e6 - u(0, 1.1 * 3600 * CFG["uscita"]["durata_max_ore"]), liquidita_entrata=4e4, obiettivo_fatto=r.randint(0, 1))
         casi.append(dict(c=c, k=k, t=r.choice([None, [r.randint(0, 900), r.randint(0, 900), r.randint(0, 2000)]]), op=op, p=u(.5, 2), l=r.choice([None, u(1e4, 6e4)]),
                          b=[u(0, 60), u(20, 60), r.randint(0, 4), r.randint(0, 9), u(-12, 5)]))
     prog = JS + """

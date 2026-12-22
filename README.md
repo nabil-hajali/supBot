@@ -97,7 +97,7 @@ Senza Telegram, conferma da un secondo terminale: `python bot.py comprato 12 5` 
 | Entrata | filtri superati in due controlli di fila, punteggio almeno 55 |
 | Guadagno | metà venduta a +45%, il resto quando scende del 25% dal massimo |
 | Perdita | vende a -25%, o se la liquidità cala del 40% |
-| Tempo | esce dopo 3 ore se è sotto +10%, comunque dopo 12 |
+| Tempo | esce comunque dopo 15 minuti |
 | Freni | stop per oggi a -10 €, stop definitivo a 25 € |
 
 I freni bloccano i nuovi acquisti, non le perdite sulle monete già aperte.
@@ -105,6 +105,6 @@ I freni bloccano i nuovi acquisti, non le perdite sulle monete già aperte.
 ## File
 
 `config.toml` regole · `bot.py` comandi · `motore.py` ciclo · `regole.py` filtri e uscite · `fonti.py` dati di mercato ·
-`archivio.py` storico · `avvisi.py` Telegram · `docs/` sito · `crea_installatore.py` server · `test_*.py` test (facoltativi)
+`allena.py` registra il mercato e prova le regole · `archivio.py` storico · `avvisi.py` Telegram · `docs/` sito · `crea_installatore.py` server · `test_*.py` test (facoltativi)
 
 Se cambi `config.toml`, riporta gli stessi numeri nella riga `CFG` di `docs/index.html`: `test_web.py` controlla che coincidano.

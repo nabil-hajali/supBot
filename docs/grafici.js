@@ -88,8 +88,8 @@ const Grafici = (() => {
     if (op?.stato === "aperta") {
       riga(op.prezzo_entrata, "Ingresso", "#eef2f0", L.LineStyle.Solid);
       const l = u.livelli(op);
-      riga(l.stop, l.mobile ? "Stop mobile" : "Stop", GIU);
-      if (l.obiettivo) riga(l.obiettivo, "Obiettivo", SU);
+      riga(l.stop, l.mobile ? "Stop mobile" : "Stop loss", GIU);
+      if (l.obiettivo) riga(l.obiettivo, "Take profit", SU);
     }
     const barra = t => barre.findLast(b => b.time <= t + FUSO)?.time, m = [];
     if (op?.aperta_ts && barra(op.aperta_ts)) m.push({ time: barra(op.aperta_ts), position: "belowBar", shape: "arrowUp", color: "#eef2f0", text: "Compra" });
@@ -105,6 +105,7 @@ const Grafici = (() => {
     u.$("flogo").innerHTML = u.logo(c.simbolo, c.logo);
     u.$("fsotto").textContent = c.creata ? `Solana, da ${u.eta(c)}` : "Solana";
     u.$("fstato").innerHTML = utile === null ? "" : `<b class="${u.verso(utile)}">${u.segno(utile)}</b><span class="muto">${viva ? "in corso" : "chiusa"}</span>`;
+    u.$("fop").innerHTML = op && op.stato !== "chiusa" ? u.soglie(op) : "";
     u.$("fprezzo").textContent = c.prezzo ? u.prezzo(c.prezzo) : "–";
     u.$("fvar").innerHTML = [["5 min", c.var_5m], ["1 ora", c.var_1h], ["6 ore", c.var_6h], ["24 ore", c.var_24h]].map(([t, x]) => `<span class="${x == null ? "" : u.verso(x)}"><small>${t}</small>${x == null ? "–" : u.pct(x)}</span>`).join("");
     const tot = c.acquisti_1h + c.vendite_1h, passati = controlli.filter(x => x[2]).length;

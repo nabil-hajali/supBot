@@ -15,7 +15,7 @@ fisso_eur = 0.05             # costo di rete per operazione
 eur_usd = 1.15               # approssimato: serve solo a stimare l'effetto sul prezzo
 
 [tempi]
-controllo_posizioni_sec = 10
+controllo_posizioni_sec = 5
 ricerca_sec = 60
 ritardo_umano_sec = 45       # in simulazione compra/vende dopo questo ritardo, come faresti tu a mano
 scadenza_segnale_sec = 300   # un segnale di acquisto reale vale 5 minuti
@@ -49,9 +49,9 @@ obiettivo_pct = 45           # a +45% vendi metà...
 quota_obiettivo = 0.5
 trailing_da_pct = 25         # ...e da un massimo di +25% in su
 trailing_pct = 25            # vendi se scende del 25% dal massimo
-stallo_ore = 3               # se dopo 3 ore non è almeno a +10%, esci
+stallo_ore = 0.25            # uguale alla durata massima = regola spenta
 stallo_min_pct = 10
-durata_max_ore = 12
+durata_max_ore = 0.25        # 15 minuti, poi vende comunque
 fuga_liquidita_pct = 40      # liquidità -40% dall'ingresso: esci subito
 rincorsa_max_pct = 8         # se dal segnale è già salita più di così, non comprare
 

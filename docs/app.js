@@ -200,7 +200,8 @@ function passoSegnale(o, c) {
 }
 function apri(o, spesa, c) {
   Object.assign(o, { stato: "aperta", motivo: "", aperta_ts: ora(), visto_ts: ora(), spesa, quantita: R.compra(spesa, c.prezzo, c.liquidita, CFG),
-    prezzo_entrata: c.prezzo, massimo: c.prezzo, ultimo_prezzo: c.prezzo, liquidita_entrata: c.liquidita || 0, ultima_liquidita: c.liquidita || 0 });
+    prezzo_entrata: c.prezzo, massimo: c.prezzo, ultimo_prezzo: c.prezzo, liquidita_entrata: c.liquidita || 0, ultima_liquidita: c.liquidita || 0,
+    sl: c.prezzo * (1 - CFG.uscita.stop_loss_pct / 100), tp: c.prezzo * (1 + CFG.uscita.obiettivo_pct / 100) });
 }
 function passoAperta(o, c) {
   let scelta = null;
@@ -243,6 +244,17 @@ $("attiva").onclick = async () => {
 
 /* ---------- schermata ---------- */
 const bozze = {}, icona = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${n}"/></svg>`, verso = x => x < 0 ? "giu" : "su";
+/* Stop loss, take profit e tempo rimasto di un'operazione, anche solo prevista. */
+function soglie(o) {
+  const attesa = o.stato === "segnale", k = CFG.uscita, base = attesa ? { ...o, prezzo_entrata: o.ultimo_prezzo, massimo: o.ultimo_prezzo } : o, l = livelli(base), var_ = p => pct(100 * (p / base.prezzo_entrata - 1));
+  const q = attesa ? R.compra(PUNTATA, base.prezzo_entrata, o.ultima_liquidita, CFG) : o.quantita, esito = p => R.vendi(q, p, o.ultima_liquidita, CFG) + o.incassato - (attesa ? PUNTATA : o.spesa);
+  const parte = k.quota_obiettivo < 1 ? `, vende il ${100 * k.quota_obiettivo}%` : `, circa ${segno(esito(l.obiettivo))}`;
+  return `<div class="soglie"><div><small>${l.mobile ? "Stop loss mobile" : "Stop loss"}</small><b>${cifra(l.stop)}</b><small>${var_(l.stop)}, circa ${segno(esito(l.stop))}</small></div>
+    <div><small>Take profit</small><b>${l.obiettivo ? cifra(l.obiettivo) : "Raggiunto"}</b><small>${l.obiettivo ? var_(l.obiettivo) + parte : "il resto segue lo stop"}</small></div></div>`
+    + (o.stato === "aperta" ? `<div class="conto-rovescia"><span>Chiude al massimo tra</span><b data-fine="${o.aperta_ts + k.durata_max_ore * 3600}">${mancano(o.aperta_ts + k.durata_max_ore * 3600)}</b></div>` : "");
+}
+const mancano = fine => { const s = Math.max(0, Math.round(fine - ora())); return s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "in chiusura"; };
+setInterval(() => { for (const e of document.querySelectorAll("[data-fine]")) e.textContent = mancano(+e.dataset.fine); }, 1000);
 let copiato = 0, urgenti = 0, periodo = 0, ordine = "vicine";
 const PERIODI = [[3600, "1 ora"], [86400, "1 giorno"], [604800, "7 giorni"], [0, "Tutto"]];
 const ORDINI = { vicine: ["Più vicine", null], candidate: ["Candidate", null], variazione: ["Variazione", c => c.var_1h], volume: ["Volume", c => c.vol_1h], liquidita: ["Liquidità", c => c.liquidita], eta: ["Più recenti", c => c.creata] };
@@ -268,6 +280,7 @@ function carta(o) {
     return `<article class="carta compra"><div class="ordine"><span>Compra ${nome}</span><span>${veri ? `scade tra ${resta} min` : "acquisto simulato in corso"}</span></div>
       <div class="testa">${logoOp}<div><b>${nome}</b><span class="muto">Punteggio ${voto(o.punteggio)} su 100</span></div><div><b>${euro(PUNTATA)}</b><span class="muto">da investire</span></div></div>
       ${dati([["Prezzo", cifra(o.ultimo_prezzo)], ["Limite", cifra(o.segnale_prezzo * (1 + CFG.uscita.rincorsa_max_pct / 100))]])}
+      ${soglie(o)}
       ${veri ? `<p class="muto" style="margin-top:12px">Nel wallet incolla questo indirizzo, mai il nome:</p><code>${esc(o.mint)}</code>${campo("c", PUNTATA, "Euro spesi davvero")}` : ""}
       <div class="tasti">${veri ? `<button data-a="comprato" data-id="${o.id}">Ho comprato</button><button class="chiaro" data-a="salto" data-id="${o.id}">Salta</button>` : ""}${altri}</div></article>`;
   }
@@ -275,8 +288,9 @@ function carta(o) {
   return `<article class="carta ${q ? "allarme" : ""}">${q ? `<div class="ordine"><span>Vendi ${q >= 1 ? "tutto" : "il " + 100 * q + "%"}</span><span>${esc(o.vendita_motivo)}</span></div>` : ""}
     <div class="testa">${logoOp}<div><b>${nome}</b><span class="muto">${veri ? "Soldi veri" : "Simulazione"}, da ${durata(ora() - o.aperta_ts)}</span></div><div><b class="${verso(utile)}">${segno(utile)}</b><span class="${verso(utile)}">${pct(100 * utile / o.spesa)}</span></div></div>
     <div class="pista" style="--e:${x(o.prezzo_entrata)};--x:${x(o.ultimo_prezzo)}"><u></u><i></i></div>
-    <div class="estremi"><span>${l.mobile ? "Stop mobile" : "Stop"} ${cifra(l.stop)}</span><span>${l.obiettivo ? "Obiettivo " + cifra(l.obiettivo) : "Massimo " + cifra(o.massimo)}</span></div>
-    ${dati([["Ingresso", cifra(o.prezzo_entrata)], ["Prezzo", cifra(o.ultimo_prezzo)], ["Speso", euro(o.spesa)], ["Valore", euro(valore(o))], ...(o.incassato ? [["Incassato", euro(o.incassato)]] : [])])}
+    <div class="estremi"><span>Stop loss</span><span>${l.obiettivo ? "Take profit" : "Massimo " + cifra(o.massimo)}</span></div>
+    ${soglie(o)}
+    ${dati([["Ingresso", cifra(o.prezzo_entrata)], ["Ora", cifra(o.ultimo_prezzo)], ["Speso", euro(o.spesa)], ["Valore", euro(valore(o))], ...(o.incassato ? [["Incassato", euro(o.incassato)]] : [])])}
     ${q && !veri ? `<p class="muto" style="margin-top:10px">Vendita simulata in corso.</p>` : ""}${veri && (q || manuale) ? campo("v", stima(o), "Euro incassati davvero") : ""}
     <div class="tasti">${veri ? q || manuale ? `<button data-a="venduto" data-id="${o.id}">Ho venduto</button>` : `<button class="chiaro" data-a="manuale" data-id="${o.id}">Ho già venduto</button>` : ""}${altri}</div></article>`;
 }
@@ -318,10 +332,13 @@ function disegna() {
   $("avviso").hidden = !guai; $("avviso").textContent = guai;
   const vive = S.ops.filter(o => ["segnale", "aperta"].includes(o.stato)).sort((a, b) => b.vendita_quota - a.vendita_quota || b.id - a.id);
   if (!$("attive").contains(document.activeElement) || document.activeElement.tagName !== "INPUT")
-    $("attive").innerHTML = vive.map(carta).join("") || `<div class="vuota">Nessuna posizione aperta. Un segnale compare qui quando una moneta supera tutti i filtri per due controlli di fila.</div>`;
-  $("nposizioni").textContent = vive.length ? `${vive.length} in corso` : "";
+    $("attive").innerHTML = vive.map(carta).join("") || `<div class="vuota">Nessuna operazione aperta. L'app compra da sola in simulazione quando una moneta supera tutti i filtri per due controlli di fila.</div>`;
+  $("nposizioni").textContent = vive.length ? `${vive.length} adesso` : "";
+  $("nincorso").textContent = vive.length ? `${vive.length} su ${k.max_posizioni}` : "";
+  $("incorso").innerHTML = vive.map(o => { const x = valore(o) + guadagno(o); return `<li><button class="moneta" data-vai="operazioni">${logo(o.simbolo, viste.get(o.coppia)?.logo)}<span><b>${esc(o.simbolo)}</b><small>${o.vendita_quota ? "in vendita: " + esc(o.vendita_motivo) : o.stato === "segnale" ? "acquisto in arrivo" : `chiude tra <span data-fine="${o.aperta_ts + CFG.uscita.durata_max_ore * 3600}">${mancano(o.aperta_ts + CFG.uscita.durata_max_ore * 3600)}</span>`}</small></span><span></span>
+    <span>${o.stato === "aperta" ? `<b class="${verso(x)}">${segno(x)}</b><span class="${verso(x)}">${pct(100 * x / o.spesa)}</span>` : euro(PUNTATA)}</span></button></li>`; }).join("") || `<li class="vuota">Nessuna operazione aperta adesso.</li>`;
   const q = vive.filter(o => o.vendita_quota || (o.stato === "segnale" && o.modo === "reale")).length, persi = Math.max(0, -s.oggiPnl);
-  if ($("s-conto").classList.toggle("urgente", q > 0) && q > urgenti) mostra("conto");
+  if (q > urgenti) mostra("operazioni");
   urgenti = q;
   $("quanti").hidden = !q; $("quanti").textContent = q;
   $("limiti").innerHTML = metro("Posizioni aperte", `${s.aperte.length} su ${k.max_posizioni}`, s.aperte.length / k.max_posizioni) + metro("Operazioni di oggi", `${s.oggiN} su ${k.max_operazioni_giorno}`, s.oggiN / k.max_operazioni_giorno)
@@ -335,7 +352,9 @@ function disegna() {
   const es = esame();
   $("nesame").textContent = `${es.filter(x => x[1]).length} su ${es.length}`;
   $("esame").innerHTML = es.map(([t, ok, v]) => `<li><span class="riga">${icona(ok ? "si" : "attesa")}<span>${t[0].toUpperCase() + t.slice(1)}</span></span><b>${v}</b></li>`).join("");
-  $("storico").innerHTML = s.chiuse.slice().reverse().slice(0, 100).map(o => `<li><button class="moneta" data-coppia="${esc(o.coppia)}">${logo(o.simbolo, viste.get(o.coppia)?.logo)}<span><b>${esc(o.simbolo)}</b><small>${esc(o.motivo)}, ${tempo(o.chiusa_ts)}</small></span><span></span><span class="${verso(guadagno(o))}"><b>${segno(guadagno(o))}</b>${pct(100 * guadagno(o) / o.spesa)}</span></button></li>`).join("") || `<li class="vuota">Le operazioni chiuse compaiono qui.</li>`;
+  $("nconcluse").textContent = st.g.length ? `${st.g.length}, totale ${st.voci[0][1]}` : "";
+  $("storico").innerHTML = s.chiuse.slice().reverse().slice(0, 100).map(o => `<li><button class="moneta" data-coppia="${esc(o.coppia)}">${logo(o.simbolo, viste.get(o.coppia)?.logo)}<span><b>${esc(o.simbolo)}</b><small>${esc(o.motivo)}, ${tempo(o.chiusa_ts)}</small></span><span></span><span class="${verso(guadagno(o))}"><b>${segno(guadagno(o))}</b>${pct(100 * guadagno(o) / o.spesa)}</span>
+    <em><span>Ingresso ${cifra(o.prezzo_entrata)}</span><span>Uscita ${cifra(o.ultimo_prezzo)}</span>${o.sl ? `<span>Stop loss ${cifra(o.sl)}</span><span>Take profit ${cifra(o.tp)}</span>` : ""}<span>Durata ${durata(o.chiusa_ts - o.aperta_ts)}</span></em></button></li>`).join("") || `<li class="vuota">Le operazioni concluse compaiono qui.</li>`;
 }
 /* Tutto ciò che la scheda di una moneta deve mostrare adesso. */
 const CONTROLLI = [["Età", eta, ["troppo giovane", "troppo vecchia"]], ["Liquidità", c => grande(c.liquidita), ["poca liquidità", "liquidità bassa rispetto alla cap"]], ["Capitalizzazione", c => grande(c.cap), ["capitalizzazione fuori range"]],
@@ -357,12 +376,12 @@ $("ordini").onclick = e => { const b = e.target.closest("[data-o]"); if (b) { or
 let sezione = "conto";
 function mostra(s) {
   sezione = s;
-  for (const x of ["conto", "mercato", "risultati"]) $("s-" + x).hidden = x !== s;
+  for (const x of ["conto", "operazioni", "mercato", "risultati"]) $("s-" + x).hidden = x !== s;
   for (const b of document.querySelectorAll("nav [data-s]")) b.dataset.s === s ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
   scrollTo(0, 0);
 }
 document.querySelector("nav").onclick = e => { const b = e.target.closest("[data-s]"); if (b) mostra(b.dataset.s); };
-document.querySelector("main").addEventListener("click", e => { const b = e.target.closest("[data-coppia]"); if (b) apriGrafico(b.dataset.coppia); });
+document.querySelector("main").addEventListener("click", e => { const b = e.target.closest("[data-coppia],[data-vai]"); if (b) b.dataset.vai ? mostra(b.dataset.vai) : apriGrafico(b.dataset.coppia); });
 let conferma = null;
 function chiedi(titolo, corpo, si) {
   $("dt").textContent = titolo; $("dc").innerHTML = corpo; conferma = si || null; $("dno").hidden = !si; $("dsi").textContent = si ? "Conferma" : "Ho capito"; $("dlg").showModal();
@@ -419,7 +438,7 @@ async function cercaVersione() {
 }
 $("aggiorna").onclick = () => { salva(); location.replace(`./?v=${pubblicata}`); };
 
-/* ---------- ciclo: posizioni ogni 10 secondi, ricerca ogni 60, solo a pagina visibile ---------- */
+/* ---------- ciclo: posizioni ogni 5 secondi, ricerca ogni 60, solo a pagina visibile ---------- */
 let avvio = ora(), occupato = false;
 async function battito() {
   if (document.hidden || occupato) return;
@@ -436,7 +455,7 @@ async function battito() {
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { avvio = ora(); audio?.resume(); if (audio) schermo(); battito(); } });
 addEventListener("online", battito); addEventListener("offline", disegna);
 const parti = () => {
-  Grafici.prepara({ $, esc, euro, segno, pct, cifra, prezzo, grande, tempo, candele, dettagli, livelli, logo, icona, eta, verso, valore, prezzoAttuale: battito, copia: async t => { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } } });
+  Grafici.prepara({ $, esc, euro, segno, pct, cifra, prezzo, grande, tempo, candele, dettagli, livelli, soglie, logo, icona, eta, verso, valore, prezzoAttuale: battito, copia: async t => { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } } });
   mostra("conto"); disegna(); battito(); setInterval(battito, T.controllo_posizioni_sec * 1000); };
 if (navigator.locks) navigator.locks.request("memebot", { ifAvailable: true }, l => {
   if (!l) { document.querySelector("main").innerHTML = "<h2>Memebot è già aperto in un'altra scheda</h2><p>Chiudi questa oppure l'altra, poi ricarica.</p>"; return; }

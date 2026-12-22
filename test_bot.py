@@ -176,10 +176,20 @@ def test_metà_a_obiettivo_poi_trailing(banco):
 
 
 def test_stallo(banco):
+    banco.b.cfg["uscita"].update(stallo_ore=3, durata_max_ore=12)
     banco.compra()
     banco.avanti(3 * 3600 + 60, prezzo=1.02)
     banco.avanti(50)
     assert banco.op().motivo == "non si muove"
+
+
+def test_chiude_dopo_15_minuti(banco):
+    banco.compra()
+    banco.avanti(14 * 60, prezzo=1.02)
+    assert not banco.op().vendita_quota
+    banco.avanti(61)
+    banco.avanti(50)
+    assert banco.op().stato == "chiusa" and banco.op().motivo == "tempo massimo"
 
 
 def test_api_ferma_non_chiude_ma_avvisa_una_volta(banco):
