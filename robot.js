@@ -2,7 +2,7 @@
 // Uso: node robot.js MINUTI CARTELLA_DATI FILE_OPERAZIONI [INDIRIZZO]
 // FILE_OPERAZIONI contiene operazioni, diario e apprendimento: l'app sul telefono lo legge. Se esiste, il robot riparte da lì.
 const fs = require("fs"), { chromium } = require("playwright");
-const [, , minuti, cartella, uscita, indirizzo = "https://nabil-hajali.github.io/memebot/"] = process.argv;
+const [, , minuti, cartella, uscita, indirizzo = "https://nabil-hajali.github.io/supBot/"] = process.argv;
 const CHIUSE = 800;  // operazioni concluse da pubblicare
 const registro = t => console.log(new Date().toISOString().slice(11, 19), t);
 

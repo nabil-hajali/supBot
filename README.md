@@ -1,6 +1,6 @@
 # Memebot: 50 € sulle memecoin, dall'inizio alla fine
 
-**App per iPhone: https://nabil-hajali.github.io/memebot/** (parte in simulazione, con soldi finti)
+**App per iPhone: https://nabil-hajali.github.io/supBot/** (parte in simulazione, con soldi finti)
 
 Il bot cerca su Solana monete uscite da 1 a 12 ore, scarta quelle sospette e ti dice quando comprare e quando vendere.
 **Non ha accesso al tuo wallet**: compri e vendi tu, quindi un errore del bot non può svuotarti il conto.
