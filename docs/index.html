@@ -5,7 +5,7 @@
 <title>Memebot</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="versione" content="7">
+<meta name="versione" content="8">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -83,6 +83,7 @@ button:focus-visible,.b:focus-visible,input:focus-visible{outline:2px solid var(
 .moneta b{font-weight:620;overflow-wrap:anywhere;display:block;line-height:1.3}.moneta small{font-size:13px;display:block}.moneta small:not([class]){color:var(--muto)}
 .moneta>span:last-of-type{text-align:end}.moneta>span:nth-child(2):has(+span:empty){grid-column:2/4}.moneta>span:empty{display:none}.moneta>svg{width:56px;height:26px}
 .pill{display:inline-block;min-width:62px;text-align:center;border-radius:6px;padding:2px 7px;font-size:13px;font-weight:620;background:#22a87930;color:var(--su)}
+.pill.nulla{background:var(--sup2);color:var(--muto)}
 .pill.giu{background:#f0604a30;color:var(--giu)}
 .barre{display:flex;align-items:stretch;gap:2px;height:110px;margin:12px 0 4px;background:linear-gradient(var(--riga),var(--riga)) 0 50%/100% 1px no-repeat}
 .barre i{flex:1 1 0;max-width:26px;position:relative}
@@ -105,7 +106,9 @@ nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
 #chiudi{background:none;color:var(--ink);padding:0;margin-left:-10px}
 #fprezzo{font-size:30px;font-weight:680;line-height:1.1;letter-spacing:-.02em;margin:12px 0 10px}
 .quattro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.quattro span{font-size:min(13px,3.3vw);font-weight:600}.quattro small{display:block;color:var(--muto);font-weight:400;font-size:13px}
+.sei{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#periodi button,#intervalli button{padding:4px 1px;font-size:min(13px,3.3vw)}
+.sei span,.quattro span{font-size:min(13px,3.3vw);font-weight:600}.sei small,.quattro small{display:block;color:var(--muto);font-weight:400;font-size:13px}
 #tempi{margin:14px 0 12px}
 #lettura{min-height:58px}#lettura span{font-weight:500}
 #candele{position:relative;height:min(50dvh,400px);padding:0}
@@ -156,6 +159,7 @@ nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
   </section>
   <section id="s-mercato" hidden>
     <h2>Mercato <small id="nmonete"></small></h2>
+    <div class="seg" id="intervalli" role="group" aria-label="Variazione del prezzo" style="margin-bottom:10px"></div>
     <div class="scorri" id="ordini" role="group" aria-label="Ordina per"></div>
     <ul id="monete"></ul>
   </section>
@@ -168,6 +172,7 @@ nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
     <ul class="lista" id="esame"></ul>
     <h2>Informazioni</h2>
     <p>L'app lavora solo mentre è aperta e lo schermo è acceso. Se la chiudi, non può avvisarti di vendere.</p>
+    <p>Nel conto simulato trovi anche le operazioni finte che il bot fa mentre l'app è chiusa. Arrivano con qualche minuto di ritardo.</p>
     <p>I dati restano su questo telefono. Aggiungi l'app alla schermata Home, altrimenti Safari può cancellarli dopo una settimana senza usarla.</p>
     <p>Una moneta che passa i filtri può comunque crollare del 99% in pochi minuti. Usa solo soldi che puoi perdere.</p>
     <div class="tasti"><button class="chiaro" id="azzera">Ricomincia la simulazione</button></div>
@@ -177,7 +182,7 @@ nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
 <nav aria-label="Sezioni"><div><button data-s="conto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-conto"/></svg>Conto</button><button data-s="operazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-operazioni"/></svg>Operazioni<span id="quanti" hidden></span></button><button data-s="mercato"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mercato"/></svg>Mercato</button><button data-s="risultati"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-risultati"/></svg>Risultati</button></div></nav>
 <dialog id="foglio" aria-labelledby="fnome">
   <div class="testa"><button id="chiudi" aria-label="Indietro"><svg viewBox="0 0 24 24" style="width:24px;height:24px" aria-hidden="true"><use href="#i-indietro"/></svg></button><span id="flogo"></span><div><h3 id="fnome"></h3><span class="muto" id="fsotto"></span></div><span id="fstato"></span></div>
-  <div><div id="fprezzo"></div><div class="quattro" id="fvar"></div><div id="fop"></div><div class="seg" id="tempi" role="group" aria-label="Durata di ogni candela"></div><div class="quattro" id="lettura"></div></div>
+  <div><div id="fprezzo"></div><div class="sei" id="fvar"></div><div id="fop"></div><div class="seg" id="tempi" role="group" aria-label="Durata di ogni candela"></div><div class="quattro" id="lettura"></div></div>
   <div id="candele"><div id="cstato" class="muto"></div></div>
   <div id="finfo"></div>
 </dialog>
@@ -296,7 +301,7 @@ const R = {
 };
 </script>
 <script src="lightweight-charts-5.3.0.js"></script>
-<script src="grafici.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="grafici.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

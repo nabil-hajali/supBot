@@ -2,7 +2,7 @@
 /* Grafici: andamento del conto e foglio con le candele. Libreria: TradingView Lightweight Charts (Apache 2.0). */
 const Grafici = (() => {
   const L = LightweightCharts, SU = "#22a879", GIU = "#f0604a", FUSO = -new Date().getTimezoneOffset() * 60;
-  const TEMPI = [[60, "1 min"], [300, "5 min"], [900, "15 min"], [3600, "1 ora"]];
+  const TEMPI = [[60, "1 min"], [300, "5 min"], [900, "15 min"], [1800, "30 min"], [3600, "1 ora"]];
   const stile = {
     autoSize: true,
     layout: { background: { color: "transparent" }, attributionLogo: false, textColor: "#93a19c", fontSize: 11, fontFamily: "-apple-system, system-ui, sans-serif", panes: { separatorColor: "#242e2b", enableResize: false } },
@@ -16,7 +16,7 @@ const Grafici = (() => {
 
   /* ---------- conto ---------- */
   function disegnaConto(storia, adesso, capitale, periodo) {
-    const firma = storia.length + "|" + storia[0]?.[0] + "|" + adesso.toFixed(2) + "|" + capitale + "|" + periodo;
+    const firma = storia.length + "|" + storia[0]?.[0] + "|" + storia.at(-1)?.[0] + "|" + adesso.toFixed(2) + "|" + capitale + "|" + periodo;
     if (firma === ultimoConto) return;
     ultimoConto = firma;
     u.$("vuoto").hidden = storia.length > 1;
@@ -32,6 +32,7 @@ const Grafici = (() => {
     const punti = new Map(storia.map(([t, v]) => [Math.round(t) + FUSO, v]));
     if (storia.length > 1) punti.set(Math.round(storia.at(-1)[0]) + FUSO, adesso);
     linea.setData(storia.length > 1 ? [...punti].sort((a, b) => a[0] - b[0]).map(([time, value]) => ({ time, value })) : []);
+    conto.applyOptions({ timeScale: { secondsVisible: periodo > 0 && periodo <= 300 } });
     conto.timeScale().fitContent();
   }
 
@@ -107,7 +108,7 @@ const Grafici = (() => {
     u.$("fstato").innerHTML = utile === null ? "" : `<b class="${u.verso(utile)}">${u.segno(utile)}</b><span class="muto">${viva ? "in corso" : "chiusa"}</span>`;
     u.$("fop").innerHTML = op && op.stato !== "chiusa" ? u.soglie(op) : "";
     u.$("fprezzo").textContent = c.prezzo ? u.prezzo(c.prezzo) : "–";
-    u.$("fvar").innerHTML = [["5 min", c.var_5m], ["1 ora", c.var_1h], ["6 ore", c.var_6h], ["24 ore", c.var_24h]].map(([t, x]) => `<span class="${x == null ? "" : u.verso(x)}"><small>${t}</small>${x == null ? "–" : u.pct(x)}</span>`).join("");
+    u.$("fvar").innerHTML = u.INTERVALLI.map(([sec, t]) => [t, u.variazione(c, sec)]).map(([t, x]) => `<span class="${x == null ? "" : u.verso(x)}"><small>${t}</small>${x == null ? "–" : u.pct(x)}</span>`).join("");
     const tot = c.acquisti_1h + c.vendite_1h, passati = controlli.filter(x => x[2]).length;
     u.$("finfo").innerHTML = (tot ? `<h2>Acquisti e vendite <small>ultima ora</small></h2><div class="forza" aria-hidden="true"><i style="flex:${c.acquisti_1h}"></i><i style="flex:${c.vendite_1h}"></i></div><div class="riga"><span class="su">${c.acquisti_1h} acquisti</span><span class="giu">${c.vendite_1h} vendite</span></div>` : "")
       + (controlli.length ? `<h2>Controlli del bot <small>${passati} su ${controlli.length} superati</small></h2><ul class="lista">${controlli.map(([t, x, ok]) => `<li><span class="riga">${u.icona(ok === null ? "attesa" : ok ? "si" : "no")}<span>${t}</span></span><span style="text-align:end" class="${ok === false ? "giu" : ""}">${u.esc(x)}</span></li>`).join("")}</ul>` : "")

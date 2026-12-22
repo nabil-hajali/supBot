@@ -3,6 +3,7 @@
 python allena.py registra --minuti 115
 python allena.py esplora --minuti 100    (mentre registra è attivo: molte operazioni finte con filtri di mercato larghi)
 python allena.py prova
+python allena.py esporta docs/operazioni.json    (le operazioni di `esplora`, per mostrarle nell'app)
 
 La prova sceglie le regole sulla prima parte dei dati e le giudica sull'ultima, che non ha mai visto.
 I filtri antitruffa non vengono mai allentati.
@@ -18,6 +19,7 @@ import sqlite3
 import threading
 import time
 import tomllib
+from dataclasses import asdict
 from pathlib import Path
 
 import regole
@@ -178,6 +180,22 @@ def esplora(minuti):
     print("\n" + motore.riepilogo())
 
 
+def esporta(percorso, archivio=None):
+    """Scrive le operazioni finte per l'app, solo se ne è cambiata qualcuna. Restituisce True se ha scritto."""
+    u = tomllib.loads((QUI / "config.toml").read_text(encoding="utf-8"))["uscita"]
+    ops = []
+    for o in (archivio or Archivio(QUI / "esplora.db")).operazioni("sim", "aperta", "chiusa")[-200:]:
+        ops.append({**asdict(o), "id": 1_000_000 + o.id, "valida": False, "bot": True, "vendite": [[o.chiusa_ts, 1]] if o.chiusa_ts else [],
+                    "sl": o.prezzo_entrata * (1 - u["stop_loss_pct"] / 100), "tp": o.prezzo_entrata * (1 + u["obiettivo_pct"] / 100)})
+    percorso = Path(percorso)
+    prima = json.loads(percorso.read_text(encoding="utf-8"))["operazioni"] if percorso.exists() else None
+    firma = lambda v: [(o["id"], o["stato"], o["obiettivo_fatto"]) for o in v or []]
+    if prima is not None and firma(prima) == firma(ops):
+        return False
+    percorso.write_text(json.dumps({"operazioni": ops}, ensure_ascii=False), encoding="utf-8")
+    return True
+
+
 # ---------- prova delle regole sui dati registrati ----------
 class Dati:
     def __init__(self, percorso):
@@ -322,5 +340,9 @@ if __name__ == "__main__":
     e.add_argument("--minuti", type=float, default=100)
     p = sub.add_parser("prova", help="confronta regole diverse sui dati registrati")
     p.add_argument("--dati", default=QUI / "allenamento.db")
+    x = sub.add_parser("esporta", help="scrive le operazioni di esplora in un file per l'app")
+    x.add_argument("file")
     args = ap.parse_args()
+    if args.cmd == "esporta":
+        raise SystemExit(0 if esporta(args.file) else 3)
     prova(args.dati) if args.cmd == "prova" else {"registra": registra, "esplora": esplora}[args.cmd](args.minuti)

@@ -57,3 +57,16 @@ def test_esplora_legge_i_dati_registrati(tmp_path):
         banco.t += 3600
         banco.b.mercato.prezzi([COPPIA["coppia"]])
 
+
+
+def test_esporta_solo_quando_cambia(tmp_path):
+    banco = Banco(tmp_path)
+    banco.compra()
+    f = tmp_path / "o.json"
+    assert allena.esporta(f, banco.arc) and not allena.esporta(f, banco.arc)
+    o = allena.json.loads(f.read_text())["operazioni"][0]
+    assert o["id"] == 1_000_001 and o["stato"] == "aperta" and o["sl"] < o["prezzo_entrata"] < o["tp"] and not o["valida"]
+    banco.avanti(16 * 60)
+    banco.avanti(50)
+    assert allena.esporta(f, banco.arc)
+    assert allena.json.loads(f.read_text())["operazioni"][0]["stato"] == "chiusa"
