@@ -227,7 +227,7 @@ async function cerca() {
   monete = esito.sort((a, b) => peso(a) - peso(b) || (b.c.liquidita || 0) - (a.c.liquidita || 0));
   const candidate = esito.filter(e => !e.no.length).sort((a, b) => b.punti - a.punti), prima = inConferma;
   inConferma = new Map();
-  testoRicerca = esito.length ? `${esito.length} ${esito.length === 1 ? "moneta esaminata" : "monete esaminate"}, ${candidate.length} ${candidate.length === 1 ? "candidata" : "candidate"} alle ${new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`
+  testoRicerca = esito.length ? `${esito.length} ${esito.length === 1 ? "moneta" : "monete"}, ${candidate.length} ${candidate.length === 1 ? "candidata" : "candidate"}, ore ${new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`
     : "Le fonti dei dati non rispondono, riprovo tra poco.";
   const attesa = regole().capitale.riacquisto_ore * 3600;
   for (const { c, punti, valida } of candidate) {
@@ -503,8 +503,8 @@ function previsione(o) {
 }
 function soglie(o) {
   const l = previsione(o), k = conUscita(o).uscita, var_ = p => forex(o) ? "" : pct(100 * (p / l.base.prezzo_entrata - 1)) + ", ";
-  const parte = !forex(o) && k.quota_obiettivo < 1 ? `vende il ${100 * k.quota_obiettivo}%` : `circa ${l.obiettivo ? segno(l.esito(l.obiettivo)) : ""}`;
-  return `<div class="soglie"><div><small>${l.mobile ? "Stop loss mobile" : "Stop loss"}</small><b>${numero(o, l.stop)}</b><small>${var_(l.stop)}circa ${segno(l.esito(l.stop))}</small></div>
+  const parte = !forex(o) && k.quota_obiettivo < 1 ? `vende il ${100 * k.quota_obiettivo}%` : l.obiettivo ? segno(l.esito(l.obiettivo)) : "";
+  return `<div class="soglie"><div><small>${l.mobile ? "Stop loss mobile" : "Stop loss"}</small><b>${numero(o, l.stop)}</b><small>${var_(l.stop)}${segno(l.esito(l.stop))}</small></div>
     <div><small>Take profit</small><b>${l.obiettivo ? numero(o, l.obiettivo) : "Raggiunto"}</b><small>${l.obiettivo ? var_(l.obiettivo) + parte : "il resto segue lo stop"}</small></div></div>`
     + (o.stato === "aperta" ? `<div class="conto-rovescia"><span>Chiude al massimo tra</span><b data-fine="${fine(o)}">${mancano(fine(o))}</b></div>` : "");
 }
@@ -516,7 +516,16 @@ const breve = t => BREVI[t] || t.replace(/(\d)\.(\d)/, "$1,$2"), voto = x => Str
 const durata = s => s < 3600 ? `${Math.max(1, Math.round(s / 60))} min` : s < 172800 ? `${(s / 3600).toFixed(1).replace(".", ",")} ore` : `${Math.round(s / 86400)} giorni`;
 const eta = c => c?.creata ? durata(ora() - c.creata) : "–";
 /* Il logo viene dal web: accetto solo quelli di DexScreener. Se manca restano le iniziali. */
-const logo = (nome, url) => /^[A-Z]{3}\/[A-Z]{3}$/.test(nome) ? `<span class="logo cambio">${nome.slice(0, 3)}</span>`
+const BANDIERE = {
+  EUR: `<path fill="#1f4bb8" d="M0 0h24v24H0z"/>${[...Array(12)].map((_, i) => `<circle cx="${(12 + 7 * Math.sin(i * Math.PI / 6)).toFixed(1)}" cy="${(12 - 7 * Math.cos(i * Math.PI / 6)).toFixed(1)}" r="1.1" fill="#ffd54a"/>`).join("")}`,
+  USD: `<path fill="#f4f6f9" d="M0 0h24v24H0z"/><path stroke="#d5394b" stroke-width="2.6" d="M0 1.500h24M0 6.700h24M0 11.900h24M0 17.100h24M0 22.300h24"/><path fill="#2a4a94" d="M0 0h12v13H0z"/>`,
+  GBP: `<path fill="#23408e" d="M0 0h24v24H0z"/><path stroke="#fff" stroke-width="4.500" d="M0 0l24 24M24 0L0 24"/><path stroke="#fff" stroke-width="8" d="M12 0v24M0 12h24"/><path stroke="#d5394b" stroke-width="4.500" d="M12 0v24M0 12h24"/>`,
+  CHF: `<path fill="#d5394b" d="M0 0h24v24H0z"/><path stroke="#fff" stroke-width="4" d="M12 5.500v13M5.500 12h13"/>`,
+  CAD: `<path fill="#fff" d="M0 0h24v24H0z"/><path fill="#d5394b" d="M0 0h6v24H0zM18 0h6v24h-6zM12 5l1.500 3 2-.700-.600 4 2-1.300.300 1.500-3.700 3.500h-3l-3.700-3.500.300-1.500 2 1.300-.600-4 2 .700z"/>`,
+  AUD: `<path fill="#23408e" d="M0 0h24v24H0z"/><path stroke="#fff" stroke-width="3" d="M0 6h12M6 0v12"/><path stroke="#d5394b" stroke-width="1.600" d="M0 6h12M6 0v12"/><g fill="#fff"><circle cx="6.500" cy="17.500" r="2"/><circle cx="17" cy="5.500" r="1.300"/><circle cx="20" cy="11" r="1.200"/><circle cx="17" cy="19" r="1.400"/></g>`,
+};
+const bandiera = v => `<svg viewBox="0 0 24 24" aria-hidden="true">${BANDIERE[v] || ""}</svg>`;
+const logo = (nome, url) => /^[A-Z]{3}\/[A-Z]{3}$/.test(nome) ? `<span class="coppia">${bandiera(nome.slice(0, 3))}${bandiera(nome.slice(4))}</span>`
   : `<span class="logo">${esc(nome.replace(/[^\p{L}\p{N}]/gu, "").slice(0, 2).toUpperCase() || "?")}${/^https:\/\/cdn\.dexscreener\.com\//.test(url || "") ? `<img src="${esc(url)}" alt="" loading="lazy">` : ""}</span>`;
 document.addEventListener("error", e => { if (e.target.matches?.(".logo img")) e.target.remove(); }, true);
 const jupiter = mint => `https://jup.ag/tokens/${encodeURIComponent(mint)}`;
@@ -524,11 +533,11 @@ const descrivi = o => forex(o) ? `${o.direzione > 0 ? "Al rialzo" : "Al ribasso"
 
 /* Posizione simulata: una scheda compatta con prezzo tra stop loss e take profit. */
 function posizione(o) {
-  if (o.stato === "segnale") return `<button class="pos" data-coppia="${esc(o.coppia)}"><span class="testa">${logo(o.simbolo, viste.get(o.coppia)?.logo)}<span><b>${esc(o.simbolo)}</b><span class="muto">Acquisto simulato in arrivo</span></span><b>${euro(PUNTATA)}</b></span></button>`;
+  if (o.stato === "segnale") return `<button class="pos" data-coppia="${esc(o.coppia)}"><span class="testa">${logo(o.simbolo, viste.get(o.coppia)?.logo)}<span><b>${esc(o.simbolo)}</b><span class="muto">Acquisto simulato in arrivo</span></span><span><b>${euro(PUNTATA)}</b></span></span></button>`;
   const l = previsione(o), utile = valore(o) + guadagno(o), arrivo = l.obiettivo || Math.max(o.massimo, o.ultimo_prezzo) * 1.02, x = p => (100 * Math.max(0, Math.min(1, (p - l.stop) / (arrivo - l.stop)))).toFixed(1) + "%";
-  return `<button class="pos" data-coppia="${esc(o.coppia)}"><span class="testa">${logo(o.simbolo, viste.get(o.coppia)?.logo)}<span><b>${esc(o.simbolo)}</b><span class="muto">${o.vendita_quota ? "In vendita: " + esc(o.vendita_motivo) : descrivi(o)}</span></span><span><b class="${verso(utile)}">${segno(utile)}</b><span class="${verso(utile)}">${pctFine(100 * utile / o.spesa)}</span></span></span>
-    <span class="pista" style="display:block;--e:${x(o.prezzo_entrata)};--x:${x(o.ultimo_prezzo)}"><u></u><i></i></span>
-    <span class="tre"><span>${l.mobile ? "Stop mobile" : "Stop loss"}<b>${numero(o, l.stop)}</b>${segno(l.esito(l.stop))}</span><span>Chiude tra<b data-fine="${fine(o)}">${mancano(fine(o))}</b></span><span>Take profit<b>${l.obiettivo ? numero(o, l.obiettivo) : "Raggiunto"}</b>${l.obiettivo && (forex(o) || conUscita(o).uscita.quota_obiettivo === 1) ? segno(l.esito(l.obiettivo)) : l.obiettivo ? "vende metà" : ""}</span></span></button>`;
+  const sotto = o.vendita_quota ? "In vendita: " + esc(o.vendita_motivo) : `${forex(o) ? (o.direzione > 0 ? "Al rialzo" : "Al ribasso") : "Memecoin"}, chiude tra <span data-fine="${fine(o)}">${mancano(fine(o))}</span>`;
+  return `<button class="pos" data-coppia="${esc(o.coppia)}"><span class="testa">${logo(o.simbolo, viste.get(o.coppia)?.logo)}<span><b>${esc(o.simbolo)}</b><span class="muto">${sotto}</span></span><span><b class="${verso(utile)}">${segno(utile)}</b><span class="muto">${pctFine(100 * utile / o.spesa)}</span></span></span>
+    <span class="binario"><span>${l.mobile ? "Stop mobile" : "Stop loss"}<br><b>${numero(o, l.stop)}</b></span><span class="pista" style="--e:${x(o.prezzo_entrata)};--x:${x(o.ultimo_prezzo)}"><u></u><i></i></span><span style="text-align:end">Take profit<br><b>${l.obiettivo ? numero(o, l.obiettivo) : "Raggiunto"}</b></span></span></button>`;
 }
 /* Operazione con soldi veri: qui servono i comandi. */
 function carta(o) {
@@ -558,7 +567,7 @@ function linea(t, larga = 56, alta = 26, min, max) {
   const passo = Math.max(1, Math.ceil(t.length / 60)), v = t.filter((_, i) => i % passo === 0 || i === t.length - 1).map(x => x[1]);
   min ??= Math.min(...v); max ??= Math.max(...v);
   const y = x => max > min ? alta - 3 - (alta - 6) * (x - min) / (max - min) : alta / 2;
-  return `<svg viewBox="0 0 ${larga} ${alta}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${v.map((x, i) => `${(1 + (larga - 2) * i / (v.length - 1)).toFixed(1)},${y(x).toFixed(1)}`).join(" ")}" fill="none" stroke="${v.at(-1) < v[0] ? "#ee6352" : "#23a97d"}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  return `<svg viewBox="0 0 ${larga} ${alta}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${v.map((x, i) => `${(1 + (larga - 2) * i / (v.length - 1)).toFixed(1)},${y(x).toFixed(1)}`).join(" ")}" fill="none" stroke="${v.at(-1) < v[0] ? "#ff6b81" : "#3ecf95"}" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 const pillola = (x, f = pctFine) => { const t = x == null ? "–" : f(x); return `<span class="pill ${/[1-9]/.test(t) ? verso(x) : "nulla"}">${t}</span>`; };
 /* I cambi si muovono poco: servono due decimali. */
@@ -570,13 +579,38 @@ function elencoMonete() {
   return v.slice(0, 40).map(({ c, no, punti }) => `<li><button class="moneta" data-coppia="${esc(c.coppia)}">${logo(c.simbolo, c.logo)}<span><b>${esc(c.simbolo)}</b><small>${no.length ? esc(breve(no[0])) + (no.length > 1 ? `, +${no.length - 1}` : "") : `candidata, punteggio ${voto(punti)}`}</small></span>${linea(tracce.get(c.coppia))}
     <span>${c.prezzo ? cifra(c.prezzo) : "–"}<br>${pillola(variazione(c, intervallo))}</span></button></li>`).join("") || `<li class="vuota">${monete.length ? "Nessuna candidata adesso. È normale: i controlli sono severi." : "Sto cercando le prime monete."}</li>`;
 }
+/* In primo piano: l'ultima posizione aperta, altrimenti la moneta più vicina a superare i controlli. */
+function osservata(aperte) {
+  const o = aperte.toSorted((a, b) => b.aperta_ts - a.aperta_ts)[0], e = !o && (monete.find(x => !x.no.length) || monete[0]);
+  return o ? { o, c: { ...viste.get(o.coppia), ...o, prezzo: o.ultimo_prezzo } } : e ? { e, c: e.c } : null;
+}
+function disegnaOsservata(x) {
+  if (!x) return `<span class="riga"><span>In cerca</span><span>–</span></span><span class="riga muto"><span>Radar</span><span>aspetto i primi prezzi</span></span>`;
+  const { o, c } = x, t = (tracce.get(c.coppia) || []).filter(y => y[0] > ora() - 900), W = Math.max(280, $("osserva").clientWidth), H = 170, l = o?.stato === "aperta" ? livelli(o) : null;
+  const righe = l ? [["Take profit", l.obiettivo, "#3ecf95"], ["Ingresso", o.prezzo_entrata, "#9ba8ba"], ["Stop loss", l.stop, "#ff6b81"]].filter(r => r[1]) : [], v = [...t.map(y => y[1]), ...righe.map(r => r[1])];
+  const testa = `<span class="riga"><span>${esc(c.simbolo)}</span><span>${c.prezzo ? numero(c, c.prezzo) : "–"}</span></span><span class="riga muto"><span>${o ? descrivi(o) : "Non ancora comprata"}</span>${o ? `<span class="${verso(valore(o) + guadagno(o))}">${segno(valore(o) + guadagno(o))}</span>` : `<span>${pct(c.var_1h || 0)} in un'ora</span>`}</span>`;
+  if (t.length < 2) return testa + `<span class="vuota" style="display:block;border:0;padding:50px 0">Raccolgo i prezzi: servono pochi secondi.</span>`;
+  const min = Math.min(...v), max = Math.max(...v), y = z => (max > min ? H - 14 - (H - 28) * (z - min) / (max - min) : H / 2).toFixed(1), t0 = t[0][0], tx = z => (W * (z - t0) / Math.max(60, t.at(-1)[0] - t0)).toFixed(1);
+  const punti = t.map(z => `${tx(z[0])},${y(z[1])}`).join(" ");
+  return testa + `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Prezzo di ${esc(c.simbolo)} negli ultimi minuti"><defs><linearGradient id="sfuma" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#74bbff" stop-opacity=".28"/><stop offset="1" stop-color="#74bbff" stop-opacity="0"/></linearGradient></defs>
+    ${[.1, .37, .63, .9].map(k => `<path d="M0 ${H * k}H${W}" stroke="#1b2430"/>`).join("")}
+    <polygon points="${tx(t0)},${H} ${punti} ${tx(t.at(-1)[0])},${H}" fill="url(#sfuma)"/>${righe.map(([n, p, col]) => `<path d="M0 ${y(p)}H${W}" stroke="${col}" stroke-dasharray="4 4"/>`).join("")}
+    <polyline points="${punti}" fill="none" stroke="#74bbff" stroke-width="2" stroke-linejoin="round"/><circle cx="${tx(t.at(-1)[0])}" cy="${y(t.at(-1)[1])}" r="4" fill="#f1f5fb" stroke="#10151d" stroke-width="2"/>
+    ${righe.filter(r => r[0] !== "Ingresso").map(([n, p]) => `<text x="0" y="${+y(p) + (n === "Stop loss" ? -5 : 13)}" stroke="#10151d" stroke-width="3" paint-order="stroke">${n} ${numero(c, p)}</text>`).join("")}</svg>`;
+}
+function spiegaOsservata(x) {
+  if (!x) return "Sto leggendo le monete appena uscite e i cambi principali.";
+  const { o, e } = x;
+  if (o) return forex(o) ? `Aperta ${o.direzione > 0 ? "al rialzo" : "al ribasso"}: ${Forex.STRATEGIE[o.strategia]}.` : `Comprata perché ha superato tutti i controlli due volte di fila. Era ${Scuola.TIPI[o.tipo] || "in movimento"}.`;
+  return e.no.length ? `Aspetto: ${Voce.motivo(e.no[0], e.c, regole().filtri, utili)}.` : "Supera tutti i controlli. Entro se li supera due volte di fila.";
+}
 /* Le quattro memecoin che si sono mosse di più negli ultimi 5 minuti, tutte sulla stessa scala. */
 function confronto() {
-  const da = ora() - 300, v = [...tracce].filter(([k]) => !cambi.has(k)).map(([k, t]) => { const u = t.filter(x => x[0] >= da); return { k, t: u.map(x => [x[0], 100 * (x[1] / u[0][1] - 1)]) }; }).filter(x => x.t.length > 5 && ora() - x.t.at(-1)[0] < 30)
+  const da = ora() - 300, v = [...tracce].filter(([k]) => !cambi.has(k)).map(([k, t]) => { const u = t.filter(x => x[0] >= da); return { k, t: u.map(x => [x[0], 100 * (x[1] / u[0][1] - 1)]) }; }).filter(x => x.t.length > 5 && ora() - x.t.at(-1)[0] < 30 && viste.get(x.k)?.liquidita > 10000)
     .sort((a, b) => Math.abs(b.t.at(-1)[1]) - Math.abs(a.t.at(-1)[1])).slice(0, 4);
-  if (!v.length) return `<li class="vuota" style="display:block">Raccolgo i prezzi: serve circa mezzo minuto.</li>`;
+  if (!v.length) return `<li class="muto" style="display:block">Raccolgo i prezzi: serve circa mezzo minuto.</li>`;
   const tutti = v.flatMap(x => x.t.map(y => y[1])), min = Math.min(...tutti), max = Math.max(...tutti);
-  return v.map(x => `<li><b>${esc(viste.get(x.k)?.simbolo || "?")}</b>${linea(x.t, 200, 34, min, max)}<span style="text-align:end">${pillola(x.t.at(-1)[1])}</span></li>`).join("");
+  return v.map(x => `<li><b>${esc(viste.get(x.k)?.simbolo || "?")}</b>${linea(x.t, 200, 32, min, max)}<span style="text-align:end">${pillola(x.t.at(-1)[1])}</span></li>`).join("");
 }
 function statistiche(chiuse) {
   const g = chiuse.map(guadagno), n = g.length, somma = v => v.reduce((a, x) => a + x, 0), vinte = g.filter(x => x > 0), perse = somma(g.filter(x => x < 0));
@@ -593,11 +627,13 @@ const situazioneVoce = s => ({ monete, regole: regole(), cambi: [...cambi.values
 const scrivi = (id, html) => { const e = $(id); if (e._html !== html) { e._html = html; e.innerHTML = html; } };  // ridisegna solo ciò che cambia
 function disegna() {
   const s = situazione(), cap = capitale(), diff = s.patrimonio - cap, k = regole().capitale, investito = s.aperte.reduce((a, o) => a + valore(o), 0), st = statistiche(s.chiuse);
-  $("titoloconto").textContent = S.modo === "sim" ? "Conto simulato, soldi finti" : "Conto con soldi veri";
+  const fermo = S.pausa || blocco(), guasto = /rispondono|Errore/.test(testoRicerca) || cieco;
+  $("titoloconto").textContent = S.modo === "sim" ? "Simulazione" : "Soldi veri"; $("nomeconto").textContent = S.modo === "sim" ? "Portafoglio virtuale" : "Portafoglio vero";
   $("soldi").textContent = euro(s.patrimonio);
-  scrivi("sotto", `<span class="${diff ? verso(diff) : "muto"}">${segno(diff)} (${(diff < 0 ? "−" : "+") + Math.abs(100 * diff / cap).toFixed(1).replace(".", ",")}%)</span> <span class="muto">da ${euro(cap)}</span>`);
-  $("cerca").textContent = testoRicerca;
-  $("cerca").dataset.stato = S.pausa || blocco() ? "fermo" : /rispondono|Errore/.test(testoRicerca) || cieco ? "guasto" : "ok";
+  const quota = 100 * diff / cap;
+  scrivi("sotto", `<span class="gettone ${Math.abs(quota) < .005 ? "pari" : verso(diff)}">${pctCambio(quota)}</span><span>${segno(diff)} da ${euro(cap)}</span>`);
+  $("cerca").textContent = testoRicerca; $("spia").textContent = fermo ? "In pausa" : guasto ? "Dati assenti" : "In diretta";
+  $("stato").dataset.stato = fermo ? "fermo" : guasto ? "guasto" : "ok";
   $("msim").setAttribute("aria-pressed", S.modo === "sim"); $("mreale").setAttribute("aria-pressed", S.modo === "reale");
   scrivi("pausa", S.pausa ? icona("avvia") + "Riprendi" : icona("pausa") + "Pausa");
   scrivi("periodi", scelte(PERIODI, periodo, "p"));
@@ -610,33 +646,39 @@ function disegna() {
   $("avviso").hidden = !guai; $("avviso").textContent = guai;
   const vive = S.ops.filter(o => ["segnale", "aperta"].includes(o.stato) && (o.modo === S.modo || o.modo === "reale")).sort((a, b) => b.vendita_quota - a.vendita_quota || b.segnale_ts - a.segnale_ts);
   const q = vive.filter(o => o.modo === "reale" && (o.vendita_quota || o.stato === "segnale")).length;
-  if (q > urgenti) { mostra("diretta"); setTimeout(() => scrollTo(0, $("cerca").offsetTop)); }  // l'ordine da eseguire va in cima
+  if (q > urgenti) { mostra("diretta"); setTimeout(() => scrollTo(0, $("schede").offsetTop - 70)); }  // l'ordine da eseguire va in cima
   urgenti = q;
   $("quanti").hidden = !q; $("quanti").textContent = q;
   if (sezione === "diretta") {
     if (!$("attive").contains(document.activeElement) || document.activeElement.tagName !== "INPUT")
-      scrivi("attive", vive.map(o => o.modo === "reale" ? carta(o) : posizione(o)).join("") || `<div class="vuota">Nessuna posizione aperta. In simulazione il bot apre da solo appena una memecoin o un cambio dà un segnale.</div>`);
-    $("nposizioni").textContent = `${s.aperte.length} su ${k.max_posizioni}, ${euro(investito)} investiti`;
+      scrivi("attive", vive.map(o => o.modo === "reale" ? carta(o) : posizione(o)).join("") || `<div class="vuota">Nessuna posizione aperta. In simulazione il bot apre da solo appena arriva un segnale.</div>`);
+    $("naperte").textContent = `${s.aperte.length}/${k.max_posizioni}`; $("nposizioni").textContent = `${euro(investito)} investiti`;
+    const x = osservata(s.aperte);
+    scrivi("osserva", disegnaOsservata(x)); $("osserva").dataset.coppia = x ? x.c.coppia : "";
+    scrivi("tris", [["Prezzi seguiti", monete.length + [...cambi.values()].filter(v => v.prezzo).length], ["Idonee", monete.filter(e => !e.no.length).length], ["Importo", euro(k.puntata_eur)]].map(([a, b]) => `<div><small>${a}</small><b>${b}</b></div>`).join(""));
+    scrivi("spiega", spiegaOsservata(x));
     scrivi("domande", scelte(Object.entries(Voce.DOMANDE), domanda, "q"));
     scrivi("risposta", Voce.risposta(domanda, situazioneVoce(s)));
     scrivi("confronto", confronto());
     const d = [...S.diario, ...(S.modo === "sim" ? robot.diario.filter(x => x[0] >= (S.botDa || 0)) : [])].sort((a, b) => b[0] - a[0]).slice(0, 25), ieri = ora() - 86400, rec = s.chiuse.filter(o => o.chiusa_ts > ieri);
-    $("nattivita").textContent = `ultime 24 ore: ${rec.length + s.aperte.length} aperte, ${segno(rec.reduce((a, o) => a + guadagno(o), 0))}`;
-    scrivi("diario", d.map(([ts, tipo, t, c]) => `<li><time>${orario(ts)}</time>${c ? `<button data-coppia="${esc(c)}" class="${tipo === "guadagno" ? "su" : tipo === "perdita" ? "giu" : ""}">${esc(t)}</button>` : `<span>${esc(t)}</span>`}</li>`).join("") || `<li style="display:block" class="muto">Qui compaiono segnali, ingressi, uscite e lezioni.</li>`);
+    const netto = rec.reduce((a, o) => a + guadagno(o), 0), ICONE = { compra: "entra", guadagno: "si", perdita: "no", segnale: "onda", evita: "attesa", lezione: "scuola", vendi: "campana" };
+    scrivi("conta1", `<span>${S.conteggi.scansioni} ${S.conteggi.scansioni === 1 ? "scansione" : "scansioni"}</span><span>${S.conteggi.quotazioni.toLocaleString("it-IT")} quotazioni</span>`);
+    scrivi("conta2", `<span>Ingressi 24 h: ${rec.length + s.aperte.length}</span><span>Netto chiuso 24 h: <b class="${netto ? verso(netto) : ""}">${segno(netto)}</b></span>`);
+    scrivi("diario", d.slice(0, 12).map(([ts, tipo, t, c]) => { const r = `${icona(ICONE[tipo] || "onda")}<span>${esc(t)}</span><time>${orario(ts)}</time>`; return `<li>${c ? `<button data-coppia="${esc(c)}">${r}</button>` : `<div>${r}</div>`}</li>`; }).join("") || `<li class="vuota">Qui compaiono segnali, ingressi, uscite e lezioni.</li>`);
   }
   if (sezione === "mercati") {
     scrivi("quale", scelte([["meme", "Memecoin"], ["forex", "Forex"]], quale, "m"));
     scrivi("intervalli", scelte(INTERVALLI, intervallo, "i"));
     $("ordini").hidden = quale === "forex";
     scrivi("ordini", scelte(Object.entries(ORDINI).map(([v, [t]]) => [v, t]), ordine, "o"));
-    $("notamercato").textContent = quale === "forex" ? (Forex.aperto(ora()) ? `${cambi.size} coppie di valute, solo in simulazione${cambiOk ? `. Prezzi delle ${orario(cambiOk)}.` : ". Aspetto i prezzi."}` : "Il forex è chiuso: riapre domenica sera.") : monete.length ? `${monete.length} monete esaminate` : "";
+    $("notamercato").textContent = quale === "forex" ? (Forex.aperto(ora()) ? (cambiOk ? `solo simulazione, prezzi delle ${orario(cambiOk)}` : "aspetto i prezzi") : "chiuso fino a domenica sera") : monete.length ? `${monete.length} monete esaminate` : "";
     scrivi("monete", elencoMonete());
   }
   if (sezione === "registro") {
     const v = s.chiuse.filter(o => filtro === "tutte" || forex(o) === (filtro === "forex")), t = statistiche(v), ult = t.g.slice(-40), alto = Math.max(...ult.map(Math.abs), .01), persi = Math.max(0, -s.oggiPnl);
     scrivi("filtro", scelte([["tutte", "Tutte"], ["meme", "Memecoin"], ["forex", "Forex"]], filtro, "f"));
     scrivi("numeri", griglia(t.voci));
-    scrivi("perop", ult.length > 1 ? `<h2>Risultato per operazione <small>${t.n > 40 ? "ultime 40" : "dalla prima all'ultima"}</small></h2><div class="barre" role="img" aria-label="Guadagno o perdita di ogni operazione, valori nell'elenco">${ult.map(x => `<i class="${verso(x)}" style="--h:${(48 * Math.abs(x) / alto).toFixed(1)}%"></i>`).join("")}</div>` : "");
+    scrivi("perop", ult.length > 1 ? `<div class="sezione"><div class="titolo"><h2>Risultato per operazione</h2><small>${t.n > 40 ? "ultime 40" : "dalla prima all'ultima"}</small></div><div class="barre" role="img" aria-label="Guadagno o perdita di ogni operazione, valori nell'elenco">${ult.map(x => `<i class="${verso(x)}" style="--h:${(48 * Math.abs(x) / alto).toFixed(1)}%"></i>`).join("")}</div></div>` : "");
     $("nconcluse").textContent = t.n ? `${t.n > 100 ? "ultime 100 di " : ""}${t.n}` : "";
     scrivi("storico", v.slice().reverse().slice(0, 100).map(o => `<li><button class="moneta" data-coppia="${esc(o.coppia)}">${logo(o.simbolo, viste.get(o.coppia)?.logo)}<span><b>${esc(o.simbolo)}</b><small>${esc(o.motivo)}, ${tempo(o.chiusa_ts)}</small></span><span></span><span class="${verso(guadagno(o))}"><b>${segno(guadagno(o))}</b>${pctFine(100 * guadagno(o) / o.spesa)}</span>
       <em><span>${descrivi(o)}</span><span>Ingresso ${numero(o, o.prezzo_entrata)}</span><span>Uscita ${numero(o, o.ultimo_prezzo)}</span>${o.sl ? `<span>Stop loss ${numero(o, o.sl)}</span><span>Take profit ${numero(o, o.tp)}</span>` : ""}<span>Durata ${durata(o.chiusa_ts - o.aperta_ts)}</span></em></button></li>`).join("") || `<li class="vuota">Le operazioni concluse compaiono qui.</li>`);
@@ -673,10 +715,10 @@ function mostra(s) {
   sezione = s;
   for (const x of ["diretta", "mercati", "registro", "scuola"]) $("s-" + x).hidden = x !== s;
   for (const b of $("schede").children) b.dataset.s === s ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
-  const y = $("cerca").offsetTop; if (scrollY > y) scrollTo(0, y);
+  const y = $("schede").offsetTop - 70; if (scrollY > y) scrollTo(0, y);
 }
 $("schede").onclick = e => { const b = e.target.closest("[data-s]"); if (b) { mostra(b.dataset.s); disegna(); } };
-document.querySelector("main").addEventListener("click", e => { const b = e.target.closest("[data-coppia]"); if (b) apriGrafico(b.dataset.coppia); });
+document.querySelector("main").addEventListener("click", e => { const vai = e.target.closest(".vai,.fondo"); if (vai) { mostra(vai.dataset.s); return disegna(); } const b = e.target.closest("[data-coppia]"); if (b?.dataset.coppia) apriGrafico(b.dataset.coppia); });
 let conferma = null;
 function chiedi(titolo, corpo, si, testo = "Conferma") {
   $("dt").textContent = titolo; $("dc").innerHTML = corpo; conferma = si || null; $("dno").hidden = !si; $("dsi").textContent = si ? testo : "Ho capito"; $("dsi").disabled = false; if (!$("dlg").open) $("dlg").showModal(); $("dlg").scrollTop = 0;

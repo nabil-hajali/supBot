@@ -12,7 +12,7 @@ const Voce = (() => {
       case "movimento 5m fuori range": return `${mosso(c.var_5m)} in 5 minuti, ${tra(f.variazione_5m_min, f.variazione_5m_max)}`;
       case "movimento 1h fuori range": return `${mosso(c.var_1h)} in un'ora, ${tra(f.variazione_1h_min, f.variazione_1h_max)}`;
       case "troppo giovane": return `ha ${Math.round(ore * 60)} minuti di vita, ne aspetto almeno ${num(f.eta_min_ore * 60)}`;
-      case "troppo vecchia": return `ha ${Math.round(ore)} ore di vita, il massimo è ${num(f.eta_max_ore)}`;
+      case "troppo vecchia": return `ha ${ore < 48 ? Math.round(ore) + " ore" : Math.round(ore / 24) + " giorni"} di vita, il massimo è ${num(f.eta_max_ore)} ore`;
       case "poca liquidità": return `ha ${intero(c.liquidita)} $ di liquidità, ne servono ${intero(f.liquidita_min_usd)}`;
       case "volumi gonfiati": return "gli scambi sono troppi rispetto alla liquidità: forse sono finti";
       case "capitalizzazione fuori range": return `vale ${u.grande(c.cap)}, accetto da ${u.grande(f.capitalizzazione_min_usd)} a ${u.grande(f.capitalizzazione_max_usd)}`;
@@ -24,10 +24,10 @@ const Voce = (() => {
   }
   function perche({ monete, regole, cambi, blocco, u }) {
     if (blocco) return `<p>Adesso non apro nulla: ${u.esc(blocco)}.</p>`;
-    const buone = monete.filter(e => !e.no.length), no = monete.filter(e => e.no.length).slice(0, 3), attivi = cambi.filter(v => v.segnale && Date.now() / 1000 - v.segnale[2] < 300);
-    const righe = buone.slice(0, 2).map(e => `<b>${u.esc(e.c.simbolo)}</b> supera tutti i controlli. Entro se li supera due volte di fila.`)
+    const buone = monete.filter(e => !e.no.length), no = monete.filter(e => e.no.length).slice(0, 2), attivi = cambi.filter(v => v.segnale && Date.now() / 1000 - v.segnale[2] < 300);
+    const righe = buone.slice(0, 1).map(e => `<b>${u.esc(e.c.simbolo)}</b> supera tutti i controlli. Entro se li supera due volte di fila.`)
       .concat(no.map(e => `<b>${u.esc(e.c.simbolo)}</b>: aspetto, ${motivo(e.no[0], e.c, regole.filtri, u)}.`))
-      .concat(attivi.slice(0, 2).map(v => `<b>${v.simbolo}</b>: segnale ${v.segnale[1] > 0 ? "al rialzo" : "al ribasso"}, ${Forex.STRATEGIE[v.segnale[0]]}.`));
+      .concat(attivi.slice(0, 1).map(v => `<b>${v.simbolo}</b>: segnale ${v.segnale[1] > 0 ? "al rialzo" : "al ribasso"}, ${Forex.STRATEGIE[v.segnale[0]]}.`));
     if (!attivi.length) righe.push(cambi.some(v => v.prezzo) ? "<b>Forex</b>: nessun segnale negli ultimi 5 minuti." : "<b>Forex</b>: aspetto i prezzi dei cambi.");
     return li(righe);
   }
@@ -38,7 +38,7 @@ const Voce = (() => {
   }
   const NOMI = { spinta: "Memecoin in salita", respiro: "Memecoin in pausa dopo una salita", rimbalzo: "Memecoin in ripresa dopo un calo", discesa: "Memecoin in discesa", tendenza: "Forex: segue la tendenza", ritorno: "Forex: rientro dopo un eccesso", rottura: "Forex: rottura di un livello", falsa: "Forex: contro la rottura" };
   const uscitaMeme = n => { const k = { ...CFG.uscita, ...CFG.apprendimento.meme[n] }; return `stop −${num(k.stop_loss_pct)}%, obiettivo +${num(k.obiettivo_pct)}%`; };
-  const uscitaFx = n => { const k = CFG.apprendimento.forex[n]; return `stop ${num(k.stop)} volte il movimento tipico, obiettivo ${num(k.obiettivo)}`; };
+  const uscitaFx = n => { const k = CFG.apprendimento.forex[n]; return `stop ${num(k.stop)}×, obiettivo ${num(k.obiettivo)}× il movimento tipico`; };
   const STATI = { prova: ["nulla", "in prova"], incerta: ["oro", "incerta"], evitata: ["giu", "evitata"], buona: ["", "in guadagno"] };
   function impara({ gruppi, u }) {
     const visti = gruppi.filter(g => g.casi), casi = visti.reduce((a, g) => a + g.casi, 0);
@@ -53,7 +53,8 @@ const Voce = (() => {
       "Una memecoin può crollare del 99% in pochi secondi, più in fretta dello stop loss.",
       veri ? "Stai usando soldi veri: compri e vendi tu, io ti avviso solo ad app aperta." : "Nel forex uso la leva: piccoli movimenti contano molto. Per questo resta in simulazione."]);
   }
-  const velocita = ({ conteggi }) => li([`Leggo i prezzi ogni ${CFG.tempi.controllo_posizioni_sec} secondi e cerco monete nuove ogni ${CFG.tempi.ricerca_sec}.`,
+  const velocita = ({ conteggi }) => li([`Chiedo i prezzi ogni ${CFG.tempi.controllo_posizioni_sec} secondi. Quelli dei cambi sono immediati, quelli delle memecoin possono avere fino a 30 secondi.`,
+    `Cerco monete nuove ogni ${CFG.tempi.ricerca_sec} secondi.`,
     `Con le memecoin simulo ${CFG.tempi.ritardo_umano_sec} secondi di ritardo: il tempo che ti serve per confermare nel wallet.`,
     `Oggi: ${conteggi.scansioni} ricerche e ${conteggi.quotazioni.toLocaleString("it-IT")} prezzi letti.`]);
   const risposta = (tema, d) => ({ perche, esce, impara, rischi, velocita })[tema](d);
@@ -68,12 +69,12 @@ const Voce = (() => {
       <h4>Soldi veri</h4><p>Solo memecoin, con filtri più severi. Compri e vendi tu dal wallet: io non lo tocco mai.</p>`;
   }
   function scuola({ gruppi, lezioni, storico, u }) {
-    const riga = g => `<li class="moneta" style="grid-template-columns:minmax(0,1fr) auto"><span style="grid-column:1"><b>${NOMI[g.nome]}</b><small>${g.casi ? `${g.casi} ${g.casi === 1 ? "caso" : "casi"}, uscita "${g.uscita}": ${g.fx ? uscitaFx(g.uscita) : uscitaMeme(g.uscita)}` : "ancora nessun caso"}</small></span><span>${g.casi ? `<b class="${g.media < 0 ? "giu" : "su"}">${u.segno(g.media)}</b>` : ""}<span class="pill ${STATI[g.stato][0]}">${STATI[g.stato][1]}</span></span></li>`;
-    return `<h2>Come impara</h2><p>Dopo ogni operazione rigioco lo stesso caso con tutte le uscite possibili. Da lì in poi uso quella che avrebbe reso di più, ed evito le situazioni che perdono. I casi recenti contano più di quelli vecchi.</p>
-      <h2>Cosa ha capito finora <small>media per operazione</small></h2><ul>${gruppi.map(riga).join("")}</ul>
-      ${storico ? `<h2>Prova sul passato <small>forex</small></h2><p>${u.esc(storico)}</p>` : ""}
-      <h2>Ultime lezioni</h2>${lezioni.length ? `<ul class="diario">${lezioni.slice(0, 20).map(([ts, t]) => `<li><time>${u.orario(ts)}</time><span>${u.esc(t)}</span></li>`).join("")}</ul>` : `<div class="vuota">La prima lezione arriva circa 16 minuti dopo la prima operazione.</div>`}
-      <p class="muto" style="margin-top:14px">Imparare dagli errori riduce quelli ripetuti, ma non garantisce guadagni. Con i soldi veri un'uscita cambia solo dopo ${CFG.apprendimento.casi_soldi_veri} casi e se è in guadagno.</p>`;
+    const riga = g => `<li class="moneta regola"><span><b>${NOMI[g.nome]}</b><small>${g.casi ? `${g.casi} ${g.casi === 1 ? "caso" : "casi"}, ${g.fx ? uscitaFx(g.uscita) : uscitaMeme(g.uscita)}` : "ancora nessun caso"}</small></span><span>${g.casi ? `<b class="${g.media < 0 ? "giu" : "su"}">${u.segno(g.media)}</b>` : ""}<span class="pill ${STATI[g.stato][0]}">${STATI[g.stato][1]}</span></span></li>`;
+    const box = (t, nota, x) => `<section class="box"><div class="titolo"><h2>${t}</h2><small>${nota}</small></div>${x}</section>`;
+    return box("Cosa ha capito finora", "media per operazione", `<p class="muto">Dopo ogni operazione rigioco lo stesso caso con tutte le uscite. Poi uso quella che avrebbe reso di più ed evito le situazioni che perdono.</p><ul>${gruppi.map(riga).join("")}</ul>`)
+      + (storico ? box("Prova sul passato", "forex", `<p>${u.esc(storico)}</p>`) : "")
+      + box("Ultime lezioni", "", lezioni.length ? `<ul class="diario">${lezioni.slice(0, 20).map(([ts, t]) => `<li><div><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-scuola"/></svg><span>${u.esc(t)}</span><time>${u.orario(ts)}</time></div></li>`).join("")}</ul>` : `<div class="vuota">La prima lezione arriva circa 16 minuti dopo la prima operazione.</div>`)
+      + `<p class="muto">Imparare dagli errori riduce quelli ripetuti, ma non garantisce guadagni. Con i soldi veri un'uscita cambia solo dopo ${CFG.apprendimento.casi_soldi_veri} casi e se è in guadagno.</p>`;
   }
   return { DOMANDE, NOMI, motivo, risposta, regole, scuola };
 })();
