@@ -1,0 +1,160 @@
+# Tutte le regole del bot. Modifica i numeri qui, non nel codice, poi riavvia.
+
+[capitale]
+iniziale_eur = 50.0
+puntata_eur = 5.0            # quanto rischi su ogni moneta
+max_posizioni = 3            # monete aperte insieme
+max_operazioni_giorno = 8
+perdita_max_giorno_eur = 10  # oltre questa perdita, stop fino a domani
+capitale_minimo_eur = 25     # sotto questa cifra il bot smette di comprare: esperimento finito
+riacquisto_ore = 8760        # la stessa moneta non si ricompra
+
+[costi]                      # stime prudenti, usate nella simulazione
+commissione_pct = 2.1        # per ogni operazione: circa 1,2% PumpSwap + 0,85% app wallet
+slittamento_pct = 1.0        # differenza tra prezzo visto e prezzo ottenuto
+fisso_eur = 0.05             # costo di rete per operazione
+eur_usd = 1.15               # approssimato: serve solo a stimare l'effetto sul prezzo
+
+[tempi]
+controllo_posizioni_sec = 5
+ricerca_sec = 60
+ritardo_umano_sec = 45       # in simulazione compra/vende dopo questo ritardo, come faresti tu a mano
+scadenza_segnale_sec = 300   # un segnale di acquisto reale vale 5 minuti
+ripeti_avviso_vendita_sec = 120
+
+[filtri]
+eta_min_ore = 1.0            # nella prima ora c'è il grosso delle truffe
+eta_max_ore = 12.0
+liquidita_min_usd = 15000
+capitalizzazione_min_usd = 40000
+capitalizzazione_max_usd = 3000000
+liquidita_su_cap_min = 0.05
+volume_1h_min_usd = 15000
+volume_su_liquidita_max = 30 # oltre: scambi probabilmente gonfiati
+scambi_1h_min = 150
+vendite_su_acquisti_min = 0.35   # quasi solo acquisti = forse non si riesce a vendere, o scambi finti
+trader_unici_1h_min = 100
+variazione_5m_min = -5
+variazione_5m_max = 15       # non inseguire una candela già partita
+variazione_1h_min = 5
+variazione_1h_max = 150
+lp_bloccata_min_pct = 85
+primi10_max_pct = 30
+creatore_max_pct = 5
+detentori_min = 300
+punteggio_min = 55
+
+[uscita]
+stop_loss_pct = 25           # vendi tutto a -25%
+obiettivo_pct = 45           # a +45% vendi metà...
+quota_obiettivo = 0.5
+trailing_da_pct = 25         # ...e da un massimo di +25% in su
+trailing_pct = 25            # vendi se scende del 25% dal massimo
+stallo_ore = 0.25            # uguale alla durata massima = regola spenta
+stallo_min_pct = 10
+durata_max_ore = 0.25        # 15 minuti, poi vende comunque
+fuga_liquidita_pct = 40      # liquidità -40% dall'ingresso: esci subito
+rincorsa_max_pct = 8         # se dal segnale è già salita più di così, non comprare
+
+# In simulazione si fanno molte più operazioni, per imparare in fretta: conto finto più grande e filtri di mercato larghi.
+# La puntata e i controlli antitruffa restano uguali. L'esame conta solo le operazioni che passano anche i filtri severi.
+[simulazione.capitale]
+iniziale_eur = 1000.0
+max_posizioni = 40
+max_operazioni_giorno = 500
+perdita_max_giorno_eur = 200
+capitale_minimo_eur = 500
+riacquisto_ore = 0.5
+
+[simulazione.filtri]
+eta_max_ore = 24.0
+capitalizzazione_max_usd = 20000000
+liquidita_su_cap_min = 0.02
+volume_1h_min_usd = 5000
+scambi_1h_min = 60
+variazione_5m_min = -20
+variazione_5m_max = 40
+variazione_1h_min = -60
+variazione_1h_max = 400
+punteggio_min = 0
+
+[esame]                      # la simulazione deve superarlo prima dei soldi veri
+operazioni_min = 40
+giorni_min = 7
+fiducia_min_pct = 80
+
+# ---------- forex: solo in simulazione ----------
+[forex]
+margine_eur = 5.0            # quanto si impegna per ogni operazione
+leva_principali = 30         # massimo per i privati in Europa sulle coppie principali...
+leva_altre = 20              # ...e sulle altre
+durata_max_min = 15
+scivolamento_pip = 0.2       # differenza tra livello di stop e prezzo ottenuto
+spread_minimi = 3            # stop e obiettivo distano almeno 3 volte lo spread
+altre = ["AUDUSD"]
+
+[forex.spread_pip]           # spread tipici di un conto normale, un po' prudenti. Solo coppie con molti scambi su Kraken: lo yen non ne ha
+EURUSD = 1.0
+GBPUSD = 1.6
+USDCHF = 2.1
+USDCAD = 2.0
+AUDUSD = 1.2
+EURGBP = 1.6
+EURCHF = 2.2
+
+# ---------- apprendimento: uscite messe a confronto dopo ogni operazione ----------
+[apprendimento]
+memoria = 0.995              # quanto pesano i casi vecchi: 0.995 = contano soprattutto gli ultimi 200
+casi_minimi = 12             # sotto questi casi resta la regola di partenza
+casi_soldi_veri = 60         # con i soldi veri servono più prove, e in guadagno
+
+[apprendimento.meme.classica]   # quella di partenza, uguale a [uscita]
+[apprendimento.meme.lontana]
+stop_loss_pct = 15
+obiettivo_pct = 60
+quota_obiettivo = 1.0
+trailing_da_pct = 30
+trailing_pct = 15
+[apprendimento.meme.media]
+stop_loss_pct = 18
+obiettivo_pct = 35
+quota_obiettivo = 1.0
+trailing_da_pct = 20
+trailing_pct = 12
+[apprendimento.meme.vicina]
+stop_loss_pct = 12
+obiettivo_pct = 25
+quota_obiettivo = 1.0
+trailing_da_pct = 15
+trailing_pct = 10
+[apprendimento.meme.paziente]
+stop_loss_pct = 25
+obiettivo_pct = 25
+quota_obiettivo = 1.0
+trailing_da_pct = 25
+trailing_pct = 25
+[apprendimento.meme.rapida]
+stop_loss_pct = 12
+obiettivo_pct = 15
+quota_obiettivo = 1.0
+trailing_da_pct = 15
+trailing_pct = 10
+[apprendimento.meme.prudente]
+stop_loss_pct = 8
+obiettivo_pct = 20
+quota_obiettivo = 1.0
+trailing_da_pct = 12
+trailing_pct = 8
+
+[apprendimento.forex.pari]      # distanze in multipli del movimento tipico di 15 minuti
+stop = 1.0
+obiettivo = 1.0
+[apprendimento.forex.ampia]
+stop = 1.0
+obiettivo = 2.0
+[apprendimento.forex.stretta]
+stop = 0.6
+obiettivo = 1.2
+[apprendimento.forex.sicura]
+stop = 1.5
+obiettivo = 0.7

@@ -1,0 +1,4 @@
+segreti.toml
+*.db*
+*.log
+__pycache__/
