@@ -13,23 +13,22 @@
 <link rel="apple-touch-icon" href="icona.png">
 <link rel="icon" href="icona.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#071d19);--ink:light-dark(#10211e,#eaf5e4);--muto:light-dark(#53655f,#9db5ad);--riga:light-dark(#dbe5df,#1e3a34);--carta:light-dark(#f2f8ec,#0d2a25);--verde:#00463c;--lime:#e6f5c8;--corallo:#ff6f59;--su:light-dark(#006b4f,#7fe0b4);--giu:light-dark(#b8301b,#ff9a88)}
+:root{color-scheme:dark;--bg:#0b1f1b;--ink:#eaf5e4;--muto:#9db5ad;--riga:#1f3b35;--carta:#12302a;--verde:#00463c;--lime:#e6f5c8;--corallo:#ff6f59;--su:#5fd3a6;--giu:#ff8f7d}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
-header{background:var(--verde);color:#fff;padding:calc(env(safe-area-inset-top,0px) + 18px) 18px 22px}
-header>*,main{max-width:760px;margin-inline:auto}
-main{padding:8px 18px calc(env(safe-area-inset-bottom,0px) + 40px)}
+header{background:var(--verde);padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 16px}
+header>*,main,nav>div{max-width:760px;margin-inline:auto}
+main{padding:0 18px calc(env(safe-area-inset-bottom,0px) + 96px)}
 .riga{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 h1{font-size:18px;margin:0;font-weight:600}
-h2{font-size:22px;line-height:1.15;margin:30px 0 10px}
+h2{font-size:21px;line-height:1.15;margin:26px 0 8px}
 h3{font-size:19px;margin:0;overflow-wrap:anywhere}
 p{margin:6px 0}
-#soldi{font-size:60px;line-height:1;font-weight:700;letter-spacing:-.03em;margin:22px 0 6px;font-variant-numeric:tabular-nums}
-#sotto{font-size:17px;color:var(--lime)}
-#cerca{font-size:14px;color:var(--lime);margin-top:14px}
-button,.b{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;min-height:46px;padding:10px 16px;border:0;border-radius:12px;background:var(--verde);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-button.chiaro,.b.chiaro{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--riga)}
-header button{background:var(--lime);color:#08332c}
+#soldi{font-size:46px;line-height:1;font-weight:700;letter-spacing:-.03em;margin:16px 0 4px;font-variant-numeric:tabular-nums}
+#sotto{font-size:16px;color:var(--lime)}
+#cerca{font-size:14px;color:var(--lime);margin-top:6px}
+button,.b{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;min-height:46px;padding:10px 16px;border:0;border-radius:12px;background:var(--lime);color:#08332c;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+button.chiaro,.b.chiaro{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px #34564e}
 button:focus-visible,.b:focus-visible,input:focus-visible{outline:3px solid var(--corallo);outline-offset:2px}
 .modo{display:flex;background:#00352d;border-radius:12px;padding:3px}
 .modo button{min-height:44px;font-size:14px;padding:6px 12px;background:transparent;color:var(--lime);border-radius:10px}
@@ -46,11 +45,37 @@ code{font-size:13px;overflow-wrap:anywhere}
 ul{list-style:none;margin:0;padding:0}
 li{border-top:1px solid var(--riga);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
 li .muto{grid-column:1/-1}
-input{font-family:inherit;font-size:16px;min-height:46px;width:100%;padding:8px 12px;border-radius:12px;border:1.5px solid var(--riga);background:var(--bg);color:var(--ink)}
+li:has(>.moneta){display:block;padding:0}
+.moneta{width:100%;background:none;color:inherit;border-radius:0;padding:12px 0;font-weight:400;text-align:start;display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(84px,auto);gap:2px 12px;align-items:center}
+.moneta>:nth-child(3){text-align:end;font-variant-numeric:tabular-nums}
+.moneta b{overflow-wrap:anywhere}.moneta small{font-size:13px;display:block}.moneta small:not([class]){color:var(--muto)}
+.moneta>.muto{grid-column:1/-1;font-size:13px}
+.moneta svg{width:72px;height:30px;display:block}
+input{font-family:inherit;font-size:16px;min-height:46px;width:100%;padding:8px 12px;border-radius:12px;border:1.5px solid #34564e;background:var(--bg);color:var(--ink)}
+.vendi input{border-color:#2b0700}
 label{display:block;font-size:14px;margin-top:10px}
-dialog{border:0;border-radius:18px;padding:20px;max-width:min(440px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
+dialog{border:0;border-radius:18px;padding:20px;max-width:min(440px,calc(100vw - 32px));background:var(--carta);color:var(--ink)}
 dialog::backdrop{background:#001b17b3}
 #avviso{background:var(--corallo);color:#2b0700;padding:10px 18px;font-size:15px}
+#grande{position:relative;height:230px;margin-top:14px}
+#vuoto{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 24px}
+nav{position:fixed;inset:auto 0 0;background:#08332c;border-top:1px solid var(--riga);padding:6px 12px calc(env(safe-area-inset-bottom,0px) + 6px);z-index:2}
+nav>div{display:flex;gap:6px}
+nav button{flex:1;background:transparent;color:var(--muto);font-size:15px;padding:8px 4px;gap:6px}
+nav button[aria-current=page]{background:var(--verde);color:var(--lime)}
+#quanti{background:var(--corallo);color:#2b0700;border-radius:99px;min-width:22px;padding:3px 6px;font-size:13px}
+.numeri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:12px 0}
+.numeri div{border-top:1px solid var(--riga);padding-top:8px}
+.numeri small{display:block;font-size:13px;color:var(--muto)}.numeri b{font-size:19px;font-variant-numeric:tabular-nums}
+#foglio{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 12px) 0 calc(env(safe-area-inset-bottom,0px) + 24px);overflow-y:auto}
+#foglio>*{max-width:760px;margin-inline:auto;padding-inline:18px}
+#fprezzo{font-size:32px;font-weight:700;line-height:1.1;letter-spacing:-.02em;margin-top:6px;font-variant-numeric:tabular-nums}
+#tempi{display:flex;gap:6px;margin-top:12px}
+#tempi button{flex:1;background:var(--carta);color:var(--muto);min-height:44px;padding:6px;font-size:15px}
+#tempi button[aria-pressed=true]{background:var(--lime);color:#08332c}
+#lettura{font-size:13px;color:var(--muto);min-height:60px;margin-top:10px;font-variant-numeric:tabular-nums}
+#candele{position:relative;height:min(52dvh,420px);padding:0}
+#cstato{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 30px;z-index:3;pointer-events:none}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -62,24 +87,42 @@ dialog::backdrop{background:#001b17b3}
   <div id="soldi">50,00 €</div>
   <div id="sotto"></div>
   <div id="cerca" aria-live="polite">Prima ricerca in corso…</div>
-  <div class="tasti"><button id="attiva">Suono e schermo acceso</button><button id="pausa">Pausa</button></div>
 </header>
 <main>
-  <h2>Da fare adesso</h2>
-  <div id="attive"></div>
-  <h2>Monete esaminate</h2>
-  <p class="muto">Le più vicine a passare i filtri, con il motivo dello scarto.</p>
-  <ul id="monete"></ul>
-  <h2>Esame prima dei soldi veri</h2>
-  <ul id="esame"></ul>
-  <h2>Operazioni chiuse</h2>
-  <ul id="storico"></ul>
-  <h2>Da sapere</h2>
-  <p>La pagina lavora solo mentre è aperta e lo schermo è acceso. Se la chiudi, non può avvisarti di vendere.</p>
-  <p>I dati restano su questo telefono. Aggiungi la pagina alla schermata Home, altrimenti Safari può cancellarli dopo una settimana senza usarla.</p>
-  <p>Una moneta che passa i filtri può comunque crollare del 99% in pochi minuti. Usa solo soldi che puoi perdere.</p>
-  <div class="tasti"><button class="chiaro" id="azzera">Ricomincia la simulazione</button></div>
+  <section id="s-conto">
+    <div id="grande" role="img" aria-label="Andamento del conto nel tempo"><div id="vuoto" class="muto">Il grafico del conto si disegna mentre l'app resta aperta, un punto al minuto.</div></div>
+    <h2>Da fare adesso</h2>
+    <div id="attive"></div>
+    <div class="tasti"><button class="chiaro" id="attiva">Suono e schermo acceso</button><button class="chiaro" id="pausa">Pausa</button></div>
+  </section>
+  <section id="s-mercato" hidden>
+    <h2>Mercato</h2>
+    <p class="muto">Le monete più vicine a passare i filtri. Tocca una riga per vedere le candele.</p>
+    <ul id="monete"></ul>
+  </section>
+  <section id="s-risultati" hidden>
+    <h2>Risultati</h2>
+    <div class="numeri" id="numeri"></div>
+    <h2>Esame prima dei soldi veri</h2>
+    <ul id="esame"></ul>
+    <h2>Operazioni chiuse</h2>
+    <ul id="storico"></ul>
+    <h2>Da sapere</h2>
+    <p>La pagina lavora solo mentre è aperta e lo schermo è acceso. Se la chiudi, non può avvisarti di vendere.</p>
+    <p>I dati restano su questo telefono. Aggiungi la pagina alla schermata Home, altrimenti Safari può cancellarli dopo una settimana senza usarla.</p>
+    <p>Una moneta che passa i filtri può comunque crollare del 99% in pochi minuti. Usa solo soldi che puoi perdere.</p>
+    <div class="tasti"><button class="chiaro" id="azzera">Ricomincia la simulazione</button></div>
+    <p class="muto">Grafici: <a class="muto" href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts</a>. Dati: DexScreener, GeckoTerminal, RugCheck.</p>
+  </section>
 </main>
+<nav aria-label="Sezioni"><div><button data-s="conto">Conto <span id="quanti" hidden></span></button><button data-s="mercato">Mercato</button><button data-s="risultati">Risultati</button></div></nav>
+<dialog id="foglio" aria-labelledby="fnome">
+  <div class="riga"><h3 id="fnome"></h3><button class="chiaro" id="chiudi">Chiudi</button></div>
+  <div><div id="fprezzo"></div><div id="fvar"></div></div>
+  <div><div id="tempi" role="group" aria-label="Durata di ogni candela"></div><div id="lettura"></div></div>
+  <div id="candele"><div id="cstato" class="muto"></div></div>
+  <div id="finfo"></div>
+</dialog>
 <dialog id="dlg"><h3 id="dt"></h3><div id="dc"></div><div class="tasti"><button class="chiaro" id="dno">Annulla</button><button id="dsi">Conferma</button></div></dialog>
 <script id="regole">
 "use strict";
@@ -193,6 +236,8 @@ const R = {
   },
 };
 </script>
-<script src="app.js"></script>
+<script src="lightweight-charts-5.3.0.js"></script>
+<script src="grafici.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

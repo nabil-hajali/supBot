@@ -22,6 +22,9 @@ Ci sono due modi, con le stesse regole:
 | Quando lavora | solo a pagina aperta e schermo acceso | sempre |
 | Costo | gratis | gratis per 90 giorni con la prova di Google Cloud, poi a pagamento |
 
+Il sito ha tre schede: **Conto** (andamento dei 50 € e cose da fare), **Mercato** (monete esaminate) e **Risultati**. Toccando una moneta
+si aprono le candele con ingresso, stop e obiettivo. I grafici usano TradingView Lightweight Charts (Apache 2.0, licenza in `docs/`).
+
 **Sito**: pubblica la cartella `docs` su un servizio come GitHub Pages, apri il link in Safari, poi Condividi, "Aggiungi alla schermata Home".
 Sito e bot tengono conti separati.
 

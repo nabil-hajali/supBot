@@ -7,21 +7,22 @@ const $ = id => document.getElementById(id), ora = () => Date.now() / 1000, dorm
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const euro = x => x.toFixed(2).replace(".", ",") + " €", segno = x => (x < 0 ? "−" : "+") + euro(Math.abs(x));
 const pct = x => (x < 0 ? "−" : "+") + Math.abs(x).toFixed(0) + "%";
-const prezzo = x => { const s = x >= 1 ? x.toFixed(4) : x.toFixed(Math.min(20, 3 - Math.floor(Math.log10(x || 1e-9)))); return s.replace(".", ",") + " $"; };
+const cifra = x => (x >= 1 ? x.toFixed(4) : x.toFixed(Math.min(20, 3 - Math.floor(Math.log10(x > 0 ? x : 1e-9))))).replace(".", ","), prezzo = x => cifra(x) + " $";
+const grande = x => (x >= 1e6 ? (x / 1e6).toFixed(2).replace(".", ",") + " mln" : x >= 1e3 ? Math.round(x / 1e3) + " mila" : Math.round(x || 0)) + " $";
 const tempo = ts => new Date(ts * 1000).toLocaleString("it-IT", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /* ---------- stato salvato sul telefono ---------- */
-const NUOVO = { modo: "sim", capitale: CFG.capitale.iniziale_eur, pausa: false, n: 0, ops: [], osservate: {} };
-let S = { ...NUOVO }, salvabile = true;
-try { S = { ...NUOVO, ...JSON.parse(localStorage.getItem(CHIAVE) || "{}") }; } catch { salvabile = false; }
+const NUOVO = { modo: "sim", capitale: CFG.capitale.iniziale_eur, pausa: false, n: 0, ops: [], osservate: {}, storia: { sim: [], reale: [] } };
+let S = structuredClone(NUOVO), salvabile = true;
+try { S = { ...S, ...JSON.parse(localStorage.getItem(CHIAVE) || "{}") }; } catch { salvabile = false; }
 const salva = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(S)); salvabile = true; } catch { salvabile = false; } };
 
 /* ---------- rete: pausa minima per sito, attese crescenti se rifiuta ---------- */
-const PAUSA = { [GT]: 6000, [DS]: 250, [RC]: 1000 }, prossima = {}, fermo = {}, rifiuti = {};
-async function prendi(base, coda) {
+const PAUSA = { [GT]: 6000, [DS]: 250, [RC]: 1000 }, ultima = {}, fermo = {}, rifiuti = {};
+async function prendi(base, coda, pausa = PAUSA[base]) {
   if (Date.now() < (fermo[base] || 0)) return null;
-  const quando = Math.max(Date.now(), prossima[base] || 0);
-  prossima[base] = quando + PAUSA[base];
+  const quando = Math.max(Date.now(), (ultima[base] || 0) + pausa);
+  ultima[base] = quando;
   await dormi(quando - Date.now());
   try {
     const r = await fetch(base + coda, { signal: AbortSignal.timeout(10000) });
@@ -80,9 +81,24 @@ async function prezzi(coppie) {
   for (let i = 0; i < coppie.length; i += 30) {
     const d = await prendi(DS, `/latest/dex/pairs/solana/${coppie.slice(i, i + 30).join(",")}`);
     if (!d) return null;
-    for (const p of d.pairs || []) { const c = R.leggiCoppia(p); e.set(c.coppia, c); }
+    for (const p of d.pairs || []) { const c = R.leggiCoppia(p); e.set(c.coppia, c); viste.set(c.coppia, c); }
   }
   return e;
+}
+
+/* Ultimi dati e prezzi visti di ogni moneta, per la lista e i grafici. */
+const viste = new Map(), campioni = new Map();
+function campiona(c) {
+  viste.set(c.coppia, c);
+  if (!c.prezzo) return;
+  const v = campioni.get(c.coppia) || [];
+  v.push(c.prezzo);
+  campioni.set(c.coppia, v.slice(-60));
+}
+async function candele(c, tf) {
+  const [unita, n] = { 60: ["minute", 1], 300: ["minute", 5], 900: ["minute", 15], 3600: ["hour", 1] }[tf];
+  const d = await prendi(GT, `/pools/${c.coppia}/ohlcv/${unita}?aggregate=${n}&limit=300&currency=usd&token=${c.mint}`, 1500);
+  return d?.data?.attributes?.ohlcv_list || null;
 }
 
 /* ---------- conti ---------- */
@@ -107,6 +123,20 @@ function esame() {
   return R.esame(c.map(guadagno), giorni, CFG);
 }
 
+/* Un punto al minuto; oltre 1500 punti dirada i più vecchi. */
+function registraConto() {
+  const h = S.storia[S.modo];
+  if (!h.length) {
+    let v = capitale();
+    const chiuse = S.ops.filter(o => o.modo === S.modo && o.stato === "chiusa").sort((a, b) => a.chiusa_ts - b.chiusa_ts);
+    if (chiuse.length) h.push([Math.min(...chiuse.map(o => o.aperta_ts)), v]);
+    for (const o of chiuse) h.push([o.chiusa_ts, v += guadagno(o)]);
+  }
+  if (h.length && ora() - h.at(-1)[0] < 60) return;
+  h.push([Math.round(ora()), Math.round(situazione().patrimonio * 100) / 100]);
+  if (h.length > 1500) S.storia[S.modo] = h.filter((_, i) => i > 750 || i % 2 === 0);
+}
+
 /* ---------- ricerca ---------- */
 let monete = [], inConferma = new Map(), testoRicerca = "Prima ricerca in corso…", ricercaIn = 0, cercando = false;
 async function cerca() {
@@ -118,6 +148,7 @@ async function cerca() {
   const mature = Object.entries(S.osservate).filter(e => e[1] <= t - f.eta_min_ore * 3600).sort((a, b) => b[1] - a[1]).slice(0, 600).map(e => e[0]);
   const coppie = await coppiePerMint([...new Set([...trovate.keys(), ...mature])]);
   for (const [m, c] of coppie) {
+    campiona(c);
     if (t - c.creata > f.eta_min_ore * 3600 && (c.liquidita || 0) < f.liquidita_min_usd / 3) delete S.osservate[m];
     else if (c.creata && !S.osservate[m] && t - c.creata < f.eta_max_ore * 3600) S.osservate[m] = c.creata;
   }
@@ -128,7 +159,8 @@ async function cerca() {
     e.no = R.filtriRischio(rischio, trader, CFG);
     if (!e.no.length) { e.punti = R.punteggio(e.c, rischio, trader); if (e.punti < f.punteggio_min) e.no = [`punteggio ${e.punti}`]; }
   }
-  monete = esito.sort((a, b) => a.no.length - b.no.length || (b.c.liquidita || 0) - (a.c.liquidita || 0)).slice(0, 12);
+  const peso = e => e.no.length + e.no.includes("troppo vecchia");
+  monete = esito.sort((a, b) => peso(a) - peso(b) || (b.c.liquidita || 0) - (a.c.liquidita || 0)).slice(0, 30);
   const candidate = esito.filter(e => !e.no.length).sort((a, b) => b.punti - a.punti), prima = inConferma;
   inConferma = new Map();
   testoRicerca = esito.length ? `${esito.length} monete esaminate, ${candidate.length} candidate alle ${new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`
@@ -139,7 +171,7 @@ async function cerca() {
     else if (c.prezzo >= prima.get(c.mint) * .95 && !blocco()) {
       S.ops.push({ id: ++S.n, modo: S.modo, mint: c.mint, coppia: c.coppia, simbolo: c.simbolo, segnale_ts: ora(), segnale_prezzo: c.prezzo, punteggio: punti,
         stato: "segnale", aperta_ts: 0, prezzo_entrata: 0, liquidita_entrata: 0, spesa: 0, quantita: 0, incassato: 0, massimo: 0, obiettivo_fatto: 0,
-        ultimo_prezzo: c.prezzo, ultima_liquidita: c.liquidita, visto_ts: ora(), vendita_quota: 0, vendita_motivo: "", vendita_ts: 0, chiusa_ts: 0, motivo: "" });
+        ultimo_prezzo: c.prezzo, ultima_liquidita: c.liquidita, visto_ts: ora(), vendita_quota: 0, vendita_motivo: "", vendita_ts: 0, chiusa_ts: 0, motivo: "", vendite: [] });
       suona();
     }
   }
@@ -149,8 +181,10 @@ async function cerca() {
 let ultimoOk = ora(), cieco = false;
 async function controlla() {
   const vive = S.ops.filter(o => ["segnale", "aperta"].includes(o.stato));
-  if (!vive.length) { ultimoOk = ora(); cieco = false; return; }
-  const p = await prezzi([...new Set(vive.map(o => o.coppia))]);
+  const nomi = new Set(vive.map(o => o.coppia)), aperto = Grafici.aperta();
+  if (aperto) nomi.add(aperto);
+  if (!vive.length) { ultimoOk = ora(); cieco = false; if (!nomi.size) return; }
+  const p = await prezzi([...nomi]);
   if (!p) { cieco = ora() - ultimoOk > 60 && vive.some(o => o.stato === "aperta"); return; }
   ultimoOk = ora(); cieco = false;
   for (const o of vive) (o.stato === "segnale" ? passoSegnale : o.stato === "aperta" ? passoAperta : () => {})(o, p.get(o.coppia));
@@ -186,6 +220,7 @@ function passoAperta(o, c) {
 const stima = o => R.vendi(o.quantita * (o.vendita_quota || 1), o.ultimo_prezzo, o.ultima_liquidita, CFG);
 function registraVendita(o, incasso) {
   const quota = o.vendita_quota || 1, motivo = o.vendita_motivo || "vendita manuale";
+  (o.vendite ??= []).push([ora(), quota]);
   o.incassato += incasso; o.quantita *= 1 - quota;
   Object.assign(o, { vendita_quota: 0, vendita_motivo: "", vendita_ts: 0 });
   if (quota < 1) o.obiettivo_fatto = 1;
@@ -210,7 +245,7 @@ $("attiva").onclick = async () => {
 const bozze = {};
 let copiato = 0;
 function carta(o) {
-  const nome = esc(o.simbolo), veri = o.modo === "reale", link = `<a class="b chiaro" target="_blank" rel="noopener" href="https://dexscreener.com/solana/${encodeURIComponent(o.coppia)}">Grafico</a>`;
+  const nome = esc(o.simbolo), veri = o.modo === "reale", link = `<button class="chiaro" data-a="grafico" data-id="${o.id}">Grafico</button>`;
   const ind = `<button class="chiaro" data-a="copia" data-id="${o.id}">${copiato === o.id ? "Copiato" : "Copia indirizzo"}</button>`;
   const campo = (k, v, testo) => `<label for="${k}${o.id}">${testo}</label><input id="${k}${o.id}" inputmode="decimal" autocomplete="off" value="${esc(bozze[k + o.id] ?? v.toFixed(2).replace(".", ","))}">`;
   if (o.stato === "segnale") {
@@ -233,19 +268,49 @@ function disegna() {
   $("cerca").textContent = testoRicerca;
   $("msim").setAttribute("aria-pressed", S.modo === "sim"); $("mreale").setAttribute("aria-pressed", S.modo === "reale");
   $("pausa").textContent = S.pausa ? "Riprendi" : "Pausa";
+  Grafici.conto(S.storia[S.modo], s.patrimonio, capitale());
+  Grafici.aggiorna();
   const guai = !navigator.onLine ? "Sei senza connessione: controlla a mano le posizioni aperte." : cieco ? "Non ricevo prezzi: controlla a mano le posizioni aperte."
     : !salvabile ? "Non riesco a salvare i dati: esci dalla navigazione privata." : "";
   $("avviso").hidden = !guai; $("avviso").textContent = guai;
   const vive = S.ops.filter(o => ["segnale", "aperta"].includes(o.stato)).sort((a, b) => b.vendita_quota - a.vendita_quota || b.id - a.id);
   if (!$("attive").contains(document.activeElement) || document.activeElement.tagName !== "INPUT")
     $("attive").innerHTML = vive.map(carta).join("") || `<p class="muto">Niente. Quando una moneta supera tutti i filtri per due controlli di fila, la trovi qui.</p>`;
-  $("monete").innerHTML = monete.map(({ c, no, punti }) => `<li><b>${esc(c.simbolo)}</b><span class="${c.var_1h < 0 ? "giu" : "su"}">${pct(c.var_1h)} in 1 ora</span>
-    <span class="muto">${no.length ? "Scartata: " + esc(no.join(", ")) : `Candidata, punteggio ${punti}`}</span></li>`).join("") || `<li><span class="muto">Ancora nessuna.</span></li>`;
+  const q = vive.filter(o => o.vendita_quota || (o.stato === "segnale" && o.modo === "reale")).length;
+  $("quanti").hidden = !q; $("quanti").textContent = q;
+  $("monete").innerHTML = monete.map(({ c, no, punti }) => `<li><button class="moneta" data-coppia="${esc(c.coppia)}"><span><b>${esc(c.simbolo)}</b><small>liquidità ${grande(c.liquidita)}</small></span>${linea(campioni.get(c.coppia))}
+    <span>${c.prezzo ? cifra(c.prezzo) : "–"}<small class="${c.var_1h < 0 ? "giu" : "su"}">${pct(c.var_1h)} 1 ora</small></span>
+    <span class="muto">${no.length ? "Scartata: " + esc(no.join(", ")) : `Candidata, punteggio ${punti}`}</span></button></li>`).join("") || `<li><span class="muto">Ancora nessuna.</span></li>`;
+  const g = s.chiuse.map(guadagno), n = g.length, vinte = g.filter(x => x > 0).length;
+  $("numeri").innerHTML = [["Operazioni chiuse", n], ["In guadagno", n ? `${vinte} su ${n}` : "–"], ["Media a operazione", n ? segno(g.reduce((a, x) => a + x, 0) / n) : "–"], ["Migliore", n ? segno(Math.max(...g)) : "–"],
+    ["Peggiore", n ? segno(Math.min(...g)) : "–"], ["Oggi", segno(s.oggiPnl)]].map(([t, v]) => `<div><small>${t}</small><b>${v}</b></div>`).join("");
   $("esame").innerHTML = esame().map(([t, ok, v]) => `<li><span>${ok ? "✓" : "○"} ${t}</span><b class="${ok ? "su" : ""}">${v}</b></li>`).join("");
-  $("storico").innerHTML = s.chiuse.slice().reverse().slice(0, 100).map(o => `<li><b>${esc(o.simbolo)}</b><b class="${guadagno(o) < 0 ? "giu" : "su"}">${segno(guadagno(o))}</b><span class="muto">${esc(o.motivo)}, ${tempo(o.chiusa_ts)}</span></li>`).join("") || `<li><span class="muto">Ancora nessuna.</span></li>`;
+  $("storico").innerHTML = s.chiuse.slice().reverse().slice(0, 100).map(o => `<li><button class="moneta" data-coppia="${esc(o.coppia)}"><b>${esc(o.simbolo)}</b><span></span><b class="${guadagno(o) < 0 ? "giu" : "su"}">${segno(guadagno(o))}</b><span class="muto">${esc(o.motivo)}, ${tempo(o.chiusa_ts)}</span></button></li>`).join("") || `<li><span class="muto">Ancora nessuna.</span></li>`;
 }
 
+/* Andamento del prezzo da quando l'app è aperta. */
+function linea(v) {
+  if (!v || v.length < 2) return "<span></span>";
+  const min = Math.min(...v), max = Math.max(...v), y = x => max > min ? 27 - 24 * (x - min) / (max - min) : 15;
+  return `<svg viewBox="0 0 72 30" aria-hidden="true"><polyline points="${v.map((x, i) => `${(2 + 68 * i / (v.length - 1)).toFixed(1)},${y(x).toFixed(1)}`).join(" ")}" fill="none" stroke="${v.at(-1) < v[0] ? "#f0604a" : "#22a879"}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+}
+/* Tutto ciò che il foglio di una moneta deve mostrare adesso. */
+function dettagli(coppia) {
+  const mie = S.ops.filter(o => o.coppia === coppia && o.modo === S.modo), o = mie.findLast(x => x.stato !== "annullata") || null, e = monete.find(x => x.c.coppia === coppia);
+  return { c: viste.get(coppia) || (o && { coppia, mint: o.mint, simbolo: o.simbolo, prezzo: o.ultimo_prezzo }), op: o, no: e?.no, punti: e?.punti };
+}
+const apriGrafico = coppia => { if (dettagli(coppia).c) Grafici.apri(coppia); };
+
 /* ---------- comandi ---------- */
+let sezione = "conto";
+function mostra(s) {
+  sezione = s;
+  for (const x of ["conto", "mercato", "risultati"]) $("s-" + x).hidden = x !== s;
+  for (const b of document.querySelectorAll("nav [data-s]")) b.dataset.s === s ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  scrollTo(0, 0);
+}
+document.querySelector("nav").onclick = e => { const b = e.target.closest("[data-s]"); if (b) mostra(b.dataset.s); };
+document.querySelector("main").addEventListener("click", e => { const b = e.target.closest("[data-coppia]"); if (b) apriGrafico(b.dataset.coppia); });
 let conferma = null;
 function chiedi(titolo, corpo, si) {
   $("dt").textContent = titolo; $("dc").innerHTML = corpo; conferma = si || null; $("dno").hidden = !si; $("dsi").textContent = si ? "Conferma" : "Ho capito"; $("dlg").showModal();
@@ -260,15 +325,16 @@ $("mreale").onclick = () => {
   const ok = esame().every(r => r[1]);
   chiedi("Passi ai soldi veri?", `<p>${ok ? "La simulazione ha superato l'esame. Non garantisce nulla sul futuro." : "La simulazione non ha superato l'esame: non c'è ancora prova che queste regole guadagnino. Ti consiglio di aspettare."}</p>
     <p>Compri e vendi tu dal wallet. Io seguo le posizioni solo mentre questa pagina è aperta.</p><label for="cap">Euro arrivati nel wallet</label><input id="cap" inputmode="decimal" autocomplete="off" value="${String(S.capitale).replace(".", ",")}">`,
-  () => { const v = leggiEuro($("cap").value); if (v === null || v < PUNTATA) { $("cap").focus(); return false; } S.capitale = v; cambia("reale"); });
+  () => { const v = leggiEuro($("cap").value); if (v === null || v < PUNTATA) { $("cap").focus(); return false; } if (v !== S.capitale) S.storia.reale = []; S.capitale = v; cambia("reale"); });
 };
 $("pausa").onclick = () => { S.pausa = !S.pausa; ricercaIn = 0; testoRicerca = S.pausa ? "In pausa." : "Ricerca in corso…"; salva(); disegna(); };
-$("azzera").onclick = () => chiedi("Ricominci la simulazione?", "<p>Cancello le operazioni finte. Quelle vere restano.</p>", () => { S.ops = S.ops.filter(o => o.modo !== "sim"); });
+$("azzera").onclick = () => chiedi("Ricominci la simulazione?", "<p>Cancello le operazioni finte. Quelle vere restano.</p>", () => { S.ops = S.ops.filter(o => o.modo !== "sim"); S.storia.sim = []; });
 $("attive").addEventListener("input", e => { bozze[e.target.id] = e.target.value; });
 $("attive").addEventListener("click", async e => {
   const b = e.target.closest("[data-a]"), o = b && S.ops.find(x => x.id === +b.dataset.id);
   if (!o) return;
   const a = b.dataset.a;
+  if (a === "grafico") return apriGrafico(o.coppia);
   if (a === "copia") { try { await navigator.clipboard.writeText(o.mint); copiato = o.id; } catch { chiedi("Indirizzo", `<p>Tieni premuto per copiarlo:</p><code>${esc(o.mint)}</code>`); } }
   if (a === "salto" && o.stato === "segnale") { o.stato = "annullata"; o.motivo = "saltata da te"; }
   if (a === "manuale") bozze["m" + o.id] = 1;
@@ -293,7 +359,7 @@ async function battito() {
   occupato = true;
   try { await controlla(); } catch (e) { console.error(e); }
   occupato = false;
-  salva(); disegna();
+  registraConto(); salva(); disegna();
   if (!cercando && Date.now() >= ricercaIn) {
     cercando = true; ricercaIn = Date.now() + T.ricerca_sec * 1000;
     cerca().catch(e => { console.error(e); testoRicerca = "Errore nella ricerca, riprovo tra poco."; }).finally(() => { cercando = false; salva(); disegna(); });
@@ -301,7 +367,9 @@ async function battito() {
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { avvio = ora(); audio?.resume(); if (audio) schermo(); battito(); } });
 addEventListener("online", battito); addEventListener("offline", disegna);
-const parti = () => { disegna(); battito(); setInterval(battito, T.controllo_posizioni_sec * 1000); };
+const parti = () => {
+  Grafici.prepara({ $, esc, euro, segno, pct, cifra, prezzo, grande, tempo, candele, dettagli, valore, prezzoAttuale: battito, copia: async t => { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } } });
+  mostra("conto"); disegna(); battito(); setInterval(battito, T.controllo_posizioni_sec * 1000); };
 if (navigator.locks) navigator.locks.request("memebot", { ifAvailable: true }, l => {
   if (!l) { document.querySelector("main").innerHTML = "<h2>Memebot è già aperto in un'altra scheda</h2><p>Chiudi questa oppure l'altra, poi ricarica.</p>"; return; }
   parti(); return new Promise(() => {});
