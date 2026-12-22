@@ -1,0 +1,44 @@
+// Apre l'app pubblicata in un browser senza schermo e la lascia operare in simulazione. È la stessa app del telefono, non un secondo programma.
+// Uso: node robot.js MINUTI CARTELLA_DATI FILE_OPERAZIONI [INDIRIZZO]
+// FILE_OPERAZIONI contiene operazioni, diario e apprendimento: l'app sul telefono lo legge. Se esiste, il robot riparte da lì.
+const fs = require("fs"), { chromium } = require("playwright");
+const [, , minuti, cartella, uscita, indirizzo = "https://nabil-hajali.github.io/memebot/"] = process.argv;
+const CHIUSE = 800;  // operazioni concluse da pubblicare
+const registro = t => console.log(new Date().toISOString().slice(11, 19), t);
+
+function esporta(S) {
+  const tieni = o => { const { visto_ts, avviso_ts, definitiva, bot, ...x } = o; return o.stato === "chiusa" ? x : { ...x, ultimo_prezzo: o.prezzo_entrata }; };
+  const ops = S.ops.filter(o => o.modo === "sim" && ["aperta", "chiusa"].includes(o.stato));
+  return { operazioni: [...ops.filter(o => o.stato === "chiusa").slice(-CHIUSE), ...ops.filter(o => o.stato === "aperta")].map(tieni), diario: S.diario.slice(0, 80), lezioni: S.lezioni.slice(0, 40), scuola: S.scuola, storico: S.storico || "" };
+}
+
+(async () => {
+  const prima = fs.existsSync(uscita) ? JSON.parse(fs.readFileSync(uscita, "utf8")) : {};
+  const ops = prima.operazioni || [], n = Math.max(2e6, ...ops.map(o => o.id));
+  const stato = { modo: "sim", n, ops, scuola: prima.scuola || {}, lezioni: prima.lezioni || [], diario: prima.diario || [], storico: prima.storico || "" };
+  const c = await chromium.launchPersistentContext(cartella, { headless: true, locale: "it-IT", timezoneId: "Europe/Rome", viewport: { width: 393, height: 852 }, ...(process.env.HTTPS_PROXY && !indirizzo.includes("127.0.0.1") ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
+  const p = c.pages()[0] || await c.newPage();
+  p.on("pageerror", e => registro("errore nella pagina: " + e));
+  await p.addInitScript(s => { localStorage.memebot1 ??= JSON.stringify(s); }, stato);
+  const apri = () => p.goto(`${indirizzo}?robot&v=${Date.now()}`, { waitUntil: "load", timeout: 60000 }).catch(e => registro("apertura non riuscita: " + e.message.split("\n")[0]));
+  await apri();
+  registro("robot avviato, versione " + await p.getAttribute("meta[name=versione]", "content").catch(() => "?"));
+  const fine = Date.now() + minuti * 60000;
+  let ultimo = "", riga = 0;
+  while (Date.now() < fine) {
+    await new Promise(r => setTimeout(r, 15000));
+    try {
+      const S = await p.evaluate(() => JSON.parse(localStorage.memebot1));
+      const t = JSON.stringify(esporta(S));
+      if (t !== ultimo) { fs.writeFileSync(uscita + ".tmp", t); fs.renameSync(uscita + ".tmp", uscita); ultimo = t; }
+      if (Date.now() - riga > 120000) {
+        riga = Date.now();
+        const o = S.ops.filter(x => x.modo === "sim"), ch = o.filter(x => x.stato === "chiusa"), fx = ch.filter(x => x.mercato === "forex");
+        registro(`${await p.textContent("#cerca")} | aperte ${o.filter(x => x.stato === "aperta").length}, chiuse ${ch.length} (forex ${fx.length}), conto ${await p.textContent("#soldi")}`);
+      }
+      if (await p.isVisible("#nuova")) { registro("nuova versione, ricarico"); await apri(); }
+    } catch (e) { registro("riapro la pagina: " + String(e.message).split("\n")[0]); await apri(); }
+  }
+  await c.close();
+  registro("tempo finito");
+})().catch(e => { console.error(e); process.exit(1); });

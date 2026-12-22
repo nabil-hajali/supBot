@@ -5,122 +5,134 @@
 <title>Memebot</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="versione" content="8">
+<meta name="versione" content="9">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Memebot">
-<meta name="theme-color" content="#0d1211">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://cdn.dexscreener.com; connect-src 'self' https://api.dexscreener.com https://api.geckoterminal.com https://api.rugcheck.xyz">
+<meta name="theme-color" content="#172036">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: https://cdn.dexscreener.com; connect-src 'self' https://api.dexscreener.com https://api.geckoterminal.com https://api.rugcheck.xyz https://api.kraken.com https://api.telegram.org">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icona.png">
 <link rel="icon" href="icona.png">
 <style>
-:root{color-scheme:dark;--bg:#0d1211;--sup:#151c1a;--sup2:#1e2725;--riga:#242e2b;--ink:#eef2f0;--muto:#93a19c;--su:#4fd0a0;--giu:#ff8a78;--suf:#22a879;--giuf:#f0604a}
+:root{color-scheme:dark;--bg:#0f1524;--sup:#172036;--sup2:#223050;--riga:#28365a;--ink:#eef2fb;--muto:#9aa8c4;--oro:#f4b740;--su:#4dd3a3;--giu:#ff8b7b;--suf:#23a97d;--giuf:#ee6352}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,"SF Pro Text",system-ui,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;-webkit-text-size-adjust:100%}
-header>div,main,nav>div,#avviso,#nuova{max-width:760px;margin-inline:auto}
-header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--riga);padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px}
-main{padding:0 16px calc(env(safe-area-inset-bottom,0px) + 88px)}
-h1{font-size:16px;font-weight:650;margin:0;display:flex;align-items:center;gap:8px}
-h1 svg{width:22px;height:22px}
+header>div,main,#avviso,#nuova{max-width:760px;margin-inline:auto}
+header{background:var(--sup);padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px}
+main{padding:0 16px calc(env(safe-area-inset-bottom,0px) + 32px)}
+h1{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:2px 0 0}
 h2{font-size:17px;font-weight:650;line-height:1.2;margin:28px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
-h2 small{font-size:13px;font-weight:400;color:var(--muto)}
+h2 small{font-size:13px;font-weight:400;color:var(--muto);text-align:end}
 h3{font-size:17px;font-weight:650;margin:0;overflow-wrap:anywhere}
+h4{font-size:15px;font-weight:650;margin:16px 0 4px}
 p{margin:6px 0}
 ul{list-style:none;margin:0;padding:0}
 code{font:13px/1.4 ui-monospace,Menlo,monospace;overflow-wrap:anywhere;color:var(--muto)}
+a{color:inherit}
 .riga{display:flex;gap:10px;align-items:center;justify-content:space-between}
 .muto{color:var(--muto);font-size:13px}.su{color:var(--su)}.giu{color:var(--giu)}
-button,.b{font:600 15px/1.2 -apple-system,system-ui,"Segoe UI",sans-serif;min-height:44px;padding:10px 14px;border:0;border-radius:10px;background:var(--ink);color:#0d1211;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+button,.b{font:600 15px/1.2 -apple-system,system-ui,"Segoe UI",sans-serif;min-height:44px;padding:10px 14px;border:0;border-radius:10px;background:var(--oro);color:#1d1503;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 .chiaro{background:var(--sup2);color:var(--ink)}
 button svg,.b svg{width:18px;height:18px;flex:none}
-button:focus-visible,.b:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+button:focus-visible,.b:focus-visible,input:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+.marchio{display:flex;align-items:center;gap:7px;font-weight:680}.marchio svg{width:22px;height:22px}
+.azioni{gap:0;margin-right:-10px}.azioni>*{background:none;color:var(--ink);font-size:14px;font-weight:560;padding:8px 10px}
+.capo{margin:16px 0 14px}.capo>div:last-child{display:flex;gap:8px;flex:none}
+#attiva{width:44px;padding:0}#attiva[aria-pressed=true]{color:var(--oro)}
 .seg{display:flex;background:var(--sup);border-radius:10px;padding:3px}
-.seg button{flex:1;background:none;color:var(--muto);font-size:13px;min-height:38px;padding:4px 11px;border-radius:8px;white-space:nowrap}
+.seg button{flex:1;background:none;color:var(--muto);font-size:13px;min-height:38px;padding:4px 9px;border-radius:8px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--sup2);color:var(--ink)}
 #mreale[aria-pressed=true]{background:var(--giuf);color:#1d0602}
-#cerca{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muto);margin-top:14px}
-#cerca::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--suf);flex:none}
-#cerca[data-stato=fermo]::before{background:var(--muto)}#cerca[data-stato=guasto]::before{background:var(--giuf)}
-#soldi{font-size:40px;line-height:1.05;font-weight:680;letter-spacing:-.025em;margin:10px 0 4px}
-#sotto{font-size:15px}
-#grande{position:relative;height:210px;margin:14px -4px 10px}
+.conto{background:var(--sup);border-radius:16px;padding:16px;margin-top:12px}
+#soldi{font-size:40px;line-height:1.05;font-weight:700;letter-spacing:-.025em;margin:4px 0}
+#grande{position:relative;height:128px;margin:8px -6px 8px}
 #vuoto{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 40px;z-index:1}
-.numeri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--riga);border:1px solid var(--riga);border-radius:12px;overflow:hidden}
-.numeri div{background:var(--bg);padding:11px 13px}
-.numeri small{display:block;font-size:13px;color:var(--muto)}.numeri b{font-size:17px;font-weight:620}
+.conto .seg{background:var(--bg)}
+.numeri{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin-top:12px}
+.numeri small{display:block;font-size:13px;color:var(--muto)}.numeri b{font-size:17px;font-weight:640}
+#cerca{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muto);margin:14px 0 4px}
+#cerca::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--suf);flex:none}
+#cerca[data-stato=fermo]::before{background:var(--muto)}#cerca[data-stato=guasto]::before{background:var(--giuf)}
+#schede{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;margin:0 -16px;padding:env(safe-area-inset-top,0px) 8px 0;border-bottom:1px solid var(--riga)}
+#schede button{flex:1 1 auto;background:none;color:var(--muto);border-radius:0;min-height:48px;padding:8px 6px;font-size:min(15px,3.9vw);white-space:nowrap;position:relative}
+#schede button[aria-current=page]{color:var(--ink)}#schede button[aria-current=page]::after{content:"";position:absolute;inset:auto 8px -1px;height:3px;border-radius:3px 3px 0 0;background:var(--oro)}
+#quanti{background:var(--giuf);color:#1d0602;border-radius:99px;min-width:18px;padding:2px 5px;font-size:12px;line-height:14px}
 .tasti{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tasti>*{flex:1 1 120px}
-.carta{background:var(--sup);border-radius:12px;padding:14px;margin:0 0 10px}
+.carta{background:var(--sup);border-radius:14px;padding:14px;margin:0 0 10px}
 .allarme{box-shadow:inset 0 0 0 1.5px var(--giuf)}
-.ordine{display:flex;justify-content:space-between;gap:10px;background:var(--giuf);color:#1d0602;font-weight:650;margin:-14px -14px 14px;padding:10px 14px;border-radius:12px 12px 0 0}
+.ordine{display:flex;justify-content:space-between;gap:10px;background:var(--giuf);color:#1d0602;font-weight:650;margin:-14px -14px 14px;padding:10px 14px;border-radius:14px 14px 0 0}
 .compra .ordine{background:var(--suf);color:#02150d}
 .allarme button[data-a=venduto]{background:var(--giuf);color:#1d0602}
 .testa{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:11px;align-items:center}
 .testa>:last-child{text-align:end}.testa b{font-size:17px;font-weight:650;display:block;line-height:1.25}
 .logo{width:36px;height:36px;border-radius:50%;background:var(--sup2);color:var(--muto);display:grid;place-items:center;font-size:13px;font-weight:650;overflow:hidden;position:relative;flex:none}
-.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.pista{position:relative;height:4px;border-radius:2px;margin:20px 6px 8px;background:linear-gradient(90deg,#f0604a80 var(--e),#22a87980 var(--e))}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.logo.cambio{color:var(--oro);font-size:11px}
+.pista{position:relative;height:4px;border-radius:2px;margin:12px 6px 10px;background:linear-gradient(90deg,#ee635280 var(--e),#23a97d80 var(--e))}
 .pista i{position:absolute;top:50%;left:var(--x);width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--sup)}
 .pista u{position:absolute;top:-4px;left:var(--e);width:2px;height:12px;margin-left:-1px;background:var(--ink)}
-.estremi{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muto)}
 .dati{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px;margin-top:12px}
 .dati span,.lista>li{display:flex;justify-content:space-between;gap:12px}.dati span{font-size:14px}.dati em{font-style:normal;color:var(--muto)}
 .soglie{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
-.soglie div{border-radius:10px;padding:10px 12px;background:#f0604a1f;border-left:3px solid var(--giuf)}.soglie div+div{background:#22a8791f;border-color:var(--suf)}
+.soglie div{border-radius:10px;padding:10px 12px;background:#ee635224}.soglie div+div{background:#23a97d24}
 .soglie small{display:block;font-size:13px;color:var(--muto)}.soglie b{font-size:17px;font-weight:650;display:block}
 .conto-rovescia{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--muto);margin-top:12px}.conto-rovescia b{color:var(--ink);font-weight:620}
-.moneta em{grid-column:2/-1;font-style:normal;font-size:13px;color:var(--muto);display:flex;flex-wrap:wrap;gap:0 14px}
-.vuota{border:1px dashed var(--riga);border-radius:12px;padding:18px;text-align:center;color:var(--muto);font-size:14px}
+.pos{display:block;width:100%;text-align:start;font-weight:400;background:var(--sup);color:inherit;border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.pos .tre{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;font-size:13px;color:var(--muto)}.pos .tre>:last-child{text-align:end}.pos .tre b{display:block;color:var(--ink);font-weight:600}.pos .tre>:nth-child(2){text-align:center}
+.vuota{background:var(--sup);border-radius:14px;padding:18px;text-align:center;color:var(--muto);font-size:14px}
 .lista>li{padding:11px 0;border-bottom:1px solid var(--riga);align-items:center}.lista>li:last-child{border:0}
-.lista b{white-space:nowrap}
-.lista svg{width:18px;height:18px;flex:none}
-.metro{flex-wrap:wrap}.metro::after{content:"";flex-basis:100%;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--c,var(--ink)) var(--v),var(--sup2) var(--v))}
+.lista b{white-space:nowrap}.lista svg{width:18px;height:18px;flex:none}
+.metro{flex-wrap:wrap}.metro::after{content:"";flex-basis:100%;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--c,var(--oro)) var(--v),var(--sup2) var(--v))}
 .scorri{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 8px}.scorri::-webkit-scrollbar{display:none}
 .scorri button{flex:none;background:var(--sup);color:var(--muto);font-size:14px;padding:8px 13px}
-.scorri button[aria-pressed=true]{background:var(--ink);color:#0d1211}
+.scorri button[aria-pressed=true]{background:var(--sup2);color:var(--ink)}
+.aiuto{background:var(--sup);border-radius:14px;padding:14px;margin-top:12px}.aiuto .scorri{margin:10px -14px 0;padding:0 14px 8px}.aiuto .scorri button{background:var(--sup2);color:var(--ink)}.aiuto .scorri button[aria-pressed=true]{background:var(--oro);color:#1d1503}
+#risposta{min-height:72px}#risposta li{padding:7px 0;border-bottom:1px solid var(--riga)}#risposta li:last-child{border:0}
 .moneta{width:100%;background:none;color:inherit;border-radius:0;padding:11px 0;min-height:60px;font-weight:400;text-align:start;display:grid;grid-template-columns:36px minmax(0,1fr) 56px minmax(82px,auto);gap:2px 11px;align-items:center;border-bottom:1px solid var(--riga)}
 .moneta b{font-weight:620;overflow-wrap:anywhere;display:block;line-height:1.3}.moneta small{font-size:13px;display:block}.moneta small:not([class]){color:var(--muto)}
 .moneta>span:last-of-type{text-align:end}.moneta>span:nth-child(2):has(+span:empty){grid-column:2/4}.moneta>span:empty{display:none}.moneta>svg{width:56px;height:26px}
-.pill{display:inline-block;min-width:62px;text-align:center;border-radius:6px;padding:2px 7px;font-size:13px;font-weight:620;background:#22a87930;color:var(--su)}
-.pill.nulla{background:var(--sup2);color:var(--muto)}
-.pill.giu{background:#f0604a30;color:var(--giu)}
+.moneta em{grid-column:2/-1;font-style:normal;font-size:13px;color:var(--muto);display:flex;flex-wrap:wrap;gap:0 14px}
+.pill{display:inline-block;min-width:62px;text-align:center;border-radius:6px;padding:2px 7px;font-size:13px;font-weight:620;background:#23a97d33;color:var(--su)}
+.pill.nulla{background:var(--sup2);color:var(--muto)}.pill.giu{background:#ee635233;color:var(--giu)}.pill.oro{background:#f4b74026;color:var(--oro)}
+.confronto li{display:grid;grid-template-columns:84px minmax(0,1fr) 66px;gap:10px;align-items:center;padding:6px 0}.confronto svg{width:100%;height:34px}.confronto b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.diario li{display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--riga);font-size:14px}.diario li:last-child{border:0}.diario time{color:var(--muto);font-size:13px;line-height:20px}
+.diario button{all:unset;cursor:pointer}
 .barre{display:flex;align-items:stretch;gap:2px;height:110px;margin:12px 0 4px;background:linear-gradient(var(--riga),var(--riga)) 0 50%/100% 1px no-repeat}
 .barre i{flex:1 1 0;max-width:26px;position:relative}
 .barre i::after{content:"";position:absolute;inset-inline:0;height:var(--h);bottom:50%;background:var(--suf);border-radius:3px 3px 0 0}
 .barre i.giu::after{bottom:auto;top:50%;background:var(--giuf);border-radius:0 0 3px 3px}
-input{font:16px -apple-system,system-ui,sans-serif;min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid #3a4844;background:var(--bg);color:var(--ink)}
-label{display:block;font-size:13px;color:var(--muto);margin:12px 0 4px}
-dialog{border:1px solid var(--riga);border-radius:14px;padding:20px;max-width:min(420px,calc(100vw - 32px));background:var(--sup);color:var(--ink)}
-dialog::backdrop{background:#000a}
+input{font:16px -apple-system,system-ui,sans-serif;min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid #475a86;background:var(--bg);color:var(--ink)}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--oro);flex:none;margin:0}
+label{display:block;font-size:13px;color:var(--muto);margin:12px 0 4px}label.riga{display:flex;justify-content:flex-start;color:var(--ink);font-size:15px}
+dialog{border:0;border-radius:16px;padding:20px;width:min(460px,calc(100vw - 32px));max-height:calc(100dvh - 80px);background:var(--sup);color:var(--ink)}
+dialog::backdrop{background:#050813b8}
+#dc ol{padding-left:20px;margin:8px 0}#dc li{margin:4px 0}
 #avviso{background:var(--giuf);color:#1d0602;padding:10px 16px;font-weight:600}
 #nuova{padding:10px 16px 0}#nuova button{width:100%}
-nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--riga);padding:4px 12px calc(env(safe-area-inset-bottom,0px) + 2px);z-index:2}
-nav>div{display:flex}
-nav button{flex:1;flex-direction:column;gap:3px;background:none;color:var(--muto);font-size:12px;font-weight:560;padding:6px 4px;min-height:52px;position:relative}
-nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
-#quanti{position:absolute;top:3px;left:calc(50% + 6px);background:var(--giuf);color:#1d0602;border-radius:99px;min-width:18px;padding:2px 5px;font-size:12px;line-height:14px}
-#foglio{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(env(safe-area-inset-bottom,0px) + 24px);overflow-y:auto}
+footer{margin-top:32px;border-top:1px solid var(--riga);padding-top:12px}
+#foglio{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 8px) 0 calc(env(safe-area-inset-bottom,0px) + 24px);overflow-y:auto}
 #foglio>*{max-width:760px;margin-inline:auto;padding-inline:16px}
 #foglio .testa{grid-template-columns:44px 36px minmax(0,1fr) auto;gap:8px}
 #chiudi{background:none;color:var(--ink);padding:0;margin-left:-10px}
-#fprezzo{font-size:30px;font-weight:680;line-height:1.1;letter-spacing:-.02em;margin:12px 0 10px}
+#fprezzo{font-size:30px;font-weight:700;line-height:1.1;letter-spacing:-.02em;margin:12px 0 10px}
 .quattro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .sei{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
-#periodi button,#intervalli button{padding:4px 1px;font-size:min(13px,3.3vw)}
+#periodi button,#intervalli button,#tempi button{padding:4px 1px;font-size:min(13px,3.3vw)}
 .sei span,.quattro span{font-size:min(13px,3.3vw);font-weight:600}.sei small,.quattro small{display:block;color:var(--muto);font-weight:400;font-size:13px}
 #tempi{margin:14px 0 12px}
 #lettura{min-height:58px}#lettura span{font-weight:500}
 #candele{position:relative;height:min(50dvh,400px);padding:0}
 #cstato{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:0 40px;z-index:3;pointer-events:none}
 .forza{height:6px;border-radius:3px;display:flex;gap:2px;margin:8px 0}.forza i{background:var(--suf);border-radius:3px}.forza i+i{background:var(--giuf)}
-@media(max-width:360px){.seg button{padding:4px 8px}.moneta{grid-template-columns:36px minmax(0,1fr) auto}.moneta>svg{display:none}.moneta>span:nth-child(2){grid-column:2!important}}
+@media(min-width:600px){.numeri{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:360px){.azioni>*{padding:8px 6px}.moneta{grid-template-columns:36px minmax(0,1fr) auto}.moneta>svg{display:none}.moneta>span:nth-child(2){grid-column:2!important}}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<g id="i-marchio"><path d="M5 4v16M12 2v16M19 6v16" stroke="#93a19c" stroke-width="1.6"/><rect x="2.5" y="9" width="5" height="8" rx="1" fill="#f0604a"/><rect x="9.5" y="5" width="5" height="9" rx="1" fill="#22a879"/><rect x="16.5" y="9" width="5" height="8" rx="1" fill="#22a879"/></g>
+<g id="i-marchio"><path d="M5 4v16M12 2v16M19 6v16" stroke="#95a3bb" stroke-width="1.6"/><rect x="2.5" y="9" width="5" height="8" rx="1" fill="#ee6352"/><rect x="9.5" y="5" width="5" height="9" rx="1" fill="#23a97d"/><rect x="16.5" y="9" width="5" height="8" rx="1" fill="#23a97d"/></g>
 <g id="i-conto" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 8-9M15 5h5v5M3 21h18"/></g>
 <g id="i-operazioni" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20V5M3.5 8.5L7 5l3.5 3.5M17 4v15M13.5 15.5L17 19l3.5-3.5"/></g>
 <g id="i-mercato" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4M7 15v5M17 4v3M17 17v3"/><rect x="4.5" y="7" width="5" height="8" rx="1"/><rect x="14.5" y="7" width="5" height="10" rx="1"/></g>
@@ -129,67 +141,72 @@ nav svg{width:22px;height:22px}nav button[aria-current=page]{color:var(--ink)}
 <g id="i-pausa" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g>
 <g id="i-avvia" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></g>
 <g id="i-indietro" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></g>
-<g id="i-si" fill="none" stroke="#4fd0a0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
-<g id="i-no" fill="none" stroke="#ff8a78" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></g>
-<g id="i-attesa" fill="none" stroke="#93a19c" stroke-width="2"><circle cx="12" cy="12" r="6.5"/></g>
+<g id="i-si" fill="none" stroke="#4dd3a3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></g>
+<g id="i-no" fill="none" stroke="#ff8b7b" stroke-width="2.2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></g>
+<g id="i-attesa" fill="none" stroke="#95a3bb" stroke-width="2"><circle cx="12" cy="12" r="6.5"/></g>
 </defs></svg>
 <div id="avviso" role="alert" hidden></div>
 <div id="nuova" hidden><button id="aggiorna">Versione nuova disponibile: aggiorna</button></div>
-<header><div class="riga"><h1><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-marchio"/></svg>Memebot</h1>
-  <div class="seg" role="group" aria-label="Tipo di soldi"><button id="msim">Simulazione</button><button id="mreale">Soldi veri</button></div></div></header>
+<header><div class="riga"><span class="marchio"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-marchio"/></svg>Memebot</span>
+  <div class="riga azioni"><button data-apri="regole">Regole</button><button data-apri="telegram">Telegram</button><a class="b" href="https://jup.ag" target="_blank" rel="noopener noreferrer">Jupiter</a></div></div></header>
 <main>
-  <div id="cerca" aria-live="polite">Prima ricerca in corso…</div>
-  <section id="s-conto">
-    <div id="soldi">50,00 €</div>
+  <div class="riga capo"><div><span class="muto">Memecoin e forex</span><h1>Radar dei mercati</h1></div>
+    <div><button class="chiaro" id="attiva" aria-label="Avvisi sonori e schermo acceso" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-campana"/></svg></button><button class="chiaro" id="pausa"></button></div></div>
+  <div class="seg" role="group" aria-label="Tipo di soldi"><button id="msim">Simulazione</button><button id="mreale">Soldi veri</button></div>
+  <section class="conto" aria-label="Conto">
+    <span class="muto" id="titoloconto"></span>
+    <div id="soldi">1.000,00 €</div>
     <div id="sotto"></div>
     <div id="grande" role="img" aria-label="Andamento del patrimonio"><div id="vuoto" class="muto">Il grafico si disegna mentre l'app resta aperta, un punto al minuto.</div></div>
     <div class="seg" id="periodi" role="group" aria-label="Periodo del grafico"></div>
-    <div class="numeri" id="riassunto" style="margin-top:14px"></div>
-    <div class="tasti"><button class="chiaro" id="pausa"></button><button class="chiaro" id="attiva"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-campana"/></svg><span>Avvisi sonori</span></button></div>
-    <h2>Operazioni in corso <small id="nincorso"></small></h2>
-    <ul id="incorso"></ul>
-    <h2>Limiti di rischio</h2>
-    <ul class="lista" id="limiti"></ul>
+    <div class="numeri" id="riassunto"></div>
   </section>
-  <section id="s-operazioni" hidden>
-    <h2>In corso <small id="nposizioni"></small></h2>
+  <div id="cerca" aria-live="polite">Prima ricerca in corso…</div>
+  <nav id="schede" aria-label="Sezioni"><button data-s="diretta">In diretta<span id="quanti" hidden></span></button><button data-s="mercati">Mercati</button><button data-s="registro">Registro</button><button data-s="scuola">Cosa impara</button></nav>
+  <section id="s-diretta">
+    <h2>Posizioni <small id="nposizioni"></small></h2>
     <div id="attive"></div>
-    <h2>Concluse <small id="nconcluse"></small></h2>
-    <ul id="storico"></ul>
+    <div class="aiuto"><b>Chiedi al bot</b><div class="scorri" id="domande" role="group" aria-label="Domande pronte"></div><div id="risposta"></div></div>
+    <h2>Confronto dal vivo <small>ultimi 5 minuti</small></h2>
+    <ul class="confronto" id="confronto"></ul>
+    <h2>Attività del bot <small id="nattivita"></small></h2>
+    <ul class="diario" id="diario"></ul>
   </section>
-  <section id="s-mercato" hidden>
-    <h2>Mercato <small id="nmonete"></small></h2>
+  <section id="s-mercati" hidden>
+    <div class="seg" id="quale" role="group" aria-label="Mercato" style="margin:16px 0 10px"></div>
     <div class="seg" id="intervalli" role="group" aria-label="Variazione del prezzo" style="margin-bottom:10px"></div>
     <div class="scorri" id="ordini" role="group" aria-label="Ordina per"></div>
+    <p class="muto" id="notamercato"></p>
     <ul id="monete"></ul>
   </section>
-  <section id="s-risultati" hidden>
-    <h2>Risultati</h2>
+  <section id="s-registro" hidden>
+    <div class="seg" id="filtro" role="group" aria-label="Quali operazioni" style="margin-top:16px"></div>
     <div class="numeri" id="numeri"></div>
     <div id="perop"></div>
-    <h2>Requisiti per i soldi veri <small id="nesame"></small></h2>
-    <p class="muto">In simulazione i filtri di mercato sono più larghi, per fare più operazioni. Qui contano solo quelle che passano anche i filtri severi dei soldi veri.</p>
+    <h2>Operazioni concluse <small id="nconcluse"></small></h2>
+    <ul id="storico"></ul>
+    <h2>Limiti di rischio</h2>
+    <ul class="lista" id="limiti"></ul>
+    <h2>Prima dei soldi veri <small id="nesame"></small></h2>
+    <p class="muto">Contano solo le memecoin che passano anche i filtri severi. Il forex resta in simulazione.</p>
     <ul class="lista" id="esame"></ul>
-    <h2>Informazioni</h2>
-    <p>L'app lavora solo mentre è aperta e lo schermo è acceso. Se la chiudi, non può avvisarti di vendere.</p>
-    <p>Nel conto simulato trovi anche le operazioni finte che il bot fa mentre l'app è chiusa. Arrivano con qualche minuto di ritardo.</p>
-    <p>I dati restano su questo telefono. Aggiungi l'app alla schermata Home, altrimenti Safari può cancellarli dopo una settimana senza usarla.</p>
-    <p>Una moneta che passa i filtri può comunque crollare del 99% in pochi minuti. Usa solo soldi che puoi perdere.</p>
     <div class="tasti"><button class="chiaro" id="azzera">Ricomincia la simulazione</button></div>
-    <p class="muto" style="margin-top:16px">Dati: DexScreener, GeckoTerminal, RugCheck. Grafici: TradingView Lightweight Charts™, © 2026 TradingView, Inc., <a class="muto" href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>. <span id="versione"></span></p>
   </section>
+  <section id="s-scuola" hidden></section>
+  <footer class="muto"><p>L'app lavora solo mentre è aperta e lo schermo è acceso. Se la chiudi, non può avvisarti di vendere.</p>
+    <p>Simulare non costa nulla. Con i soldi veri confermi tu ogni ordine nel wallet, e puoi perdere tutto.</p>
+    <p>Dati: DexScreener, GeckoTerminal, RugCheck, Kraken. Grafici: TradingView Lightweight Charts™, © 2026 TradingView, Inc., <a href="https://www.tradingview.com/" target="_blank" rel="noopener">tradingview.com</a>. <span id="versione"></span></p></footer>
 </main>
-<nav aria-label="Sezioni"><div><button data-s="conto"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-conto"/></svg>Conto</button><button data-s="operazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-operazioni"/></svg>Operazioni<span id="quanti" hidden></span></button><button data-s="mercato"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mercato"/></svg>Mercato</button><button data-s="risultati"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-risultati"/></svg>Risultati</button></div></nav>
 <dialog id="foglio" aria-labelledby="fnome">
-  <div class="testa"><button id="chiudi" aria-label="Indietro"><svg viewBox="0 0 24 24" style="width:24px;height:24px" aria-hidden="true"><use href="#i-indietro"/></svg></button><span id="flogo"></span><div><h3 id="fnome"></h3><span class="muto" id="fsotto"></span></div><span id="fstato"></span></div>
+  <div class="testa"><button id="chiudi" aria-label="Indietro"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><use href="#i-indietro"/></svg></button><span id="flogo"></span><div><h3 id="fnome"></h3><span class="muto" id="fsotto"></span></div><span id="fstato"></span></div>
   <div><div id="fprezzo"></div><div class="sei" id="fvar"></div><div id="fop"></div><div class="seg" id="tempi" role="group" aria-label="Durata di ogni candela"></div><div class="quattro" id="lettura"></div></div>
   <div id="candele"><div id="cstato" class="muto"></div></div>
   <div id="finfo"></div>
 </dialog>
-<dialog id="dlg"><h3 id="dt"></h3><div id="dc"></div><div class="tasti"><button class="chiaro" id="dno">Annulla</button><button id="dsi">Conferma</button></div></dialog>
+<dialog id="dlg" aria-labelledby="dt"><h3 id="dt"></h3><div id="dc"></div><div class="tasti"><button class="chiaro" id="dno">Annulla</button><button id="dsi">Conferma</button></div></dialog>
 <script id="regole">
 "use strict";
-const CFG = /*CONFIG*/{"capitale": {"iniziale_eur": 50.0, "puntata_eur": 5.0, "max_posizioni": 3, "max_operazioni_giorno": 8, "perdita_max_giorno_eur": 10, "capitale_minimo_eur": 25, "riacquisto_ore": 8760}, "costi": {"commissione_pct": 2.1, "slittamento_pct": 1.0, "fisso_eur": 0.05, "eur_usd": 1.15}, "tempi": {"controllo_posizioni_sec": 5, "ricerca_sec": 60, "ritardo_umano_sec": 45, "scadenza_segnale_sec": 300, "ripeti_avviso_vendita_sec": 120}, "filtri": {"eta_min_ore": 1.0, "eta_max_ore": 12.0, "liquidita_min_usd": 15000, "capitalizzazione_min_usd": 40000, "capitalizzazione_max_usd": 3000000, "liquidita_su_cap_min": 0.05, "volume_1h_min_usd": 15000, "volume_su_liquidita_max": 30, "scambi_1h_min": 150, "vendite_su_acquisti_min": 0.35, "trader_unici_1h_min": 100, "variazione_5m_min": -5, "variazione_5m_max": 15, "variazione_1h_min": 5, "variazione_1h_max": 150, "lp_bloccata_min_pct": 85, "primi10_max_pct": 30, "creatore_max_pct": 5, "detentori_min": 300, "punteggio_min": 55}, "uscita": {"stop_loss_pct": 25, "obiettivo_pct": 45, "quota_obiettivo": 0.5, "trailing_da_pct": 25, "trailing_pct": 25, "stallo_ore": 0.25, "stallo_min_pct": 10, "durata_max_ore": 0.25, "fuga_liquidita_pct": 40, "rincorsa_max_pct": 8}, "simulazione": {"capitale": {"iniziale_eur": 1000.0, "max_posizioni": 20, "max_operazioni_giorno": 200, "perdita_max_giorno_eur": 200, "capitale_minimo_eur": 500, "riacquisto_ore": 1}, "filtri": {"eta_max_ore": 24.0, "capitalizzazione_max_usd": 20000000, "liquidita_su_cap_min": 0.02, "volume_1h_min_usd": 5000, "scambi_1h_min": 60, "variazione_5m_min": -20, "variazione_5m_max": 40, "variazione_1h_min": -60, "variazione_1h_max": 400, "punteggio_min": 0}}, "esame": {"operazioni_min": 40, "giorni_min": 7, "fiducia_min_pct": 80}};
+const CFG = /*CONFIG*/{"capitale": {"iniziale_eur": 50.0, "puntata_eur": 5.0, "max_posizioni": 3, "max_operazioni_giorno": 8, "perdita_max_giorno_eur": 10, "capitale_minimo_eur": 25, "riacquisto_ore": 8760}, "costi": {"commissione_pct": 2.1, "slittamento_pct": 1.0, "fisso_eur": 0.05, "eur_usd": 1.15}, "tempi": {"controllo_posizioni_sec": 5, "ricerca_sec": 60, "ritardo_umano_sec": 45, "scadenza_segnale_sec": 300, "ripeti_avviso_vendita_sec": 120}, "filtri": {"eta_min_ore": 1.0, "eta_max_ore": 12.0, "liquidita_min_usd": 15000, "capitalizzazione_min_usd": 40000, "capitalizzazione_max_usd": 3000000, "liquidita_su_cap_min": 0.05, "volume_1h_min_usd": 15000, "volume_su_liquidita_max": 30, "scambi_1h_min": 150, "vendite_su_acquisti_min": 0.35, "trader_unici_1h_min": 100, "variazione_5m_min": -5, "variazione_5m_max": 15, "variazione_1h_min": 5, "variazione_1h_max": 150, "lp_bloccata_min_pct": 85, "primi10_max_pct": 30, "creatore_max_pct": 5, "detentori_min": 300, "punteggio_min": 55}, "uscita": {"stop_loss_pct": 25, "obiettivo_pct": 45, "quota_obiettivo": 0.5, "trailing_da_pct": 25, "trailing_pct": 25, "stallo_ore": 0.25, "stallo_min_pct": 10, "durata_max_ore": 0.25, "fuga_liquidita_pct": 40, "rincorsa_max_pct": 8}, "simulazione": {"capitale": {"iniziale_eur": 1000.0, "max_posizioni": 40, "max_operazioni_giorno": 500, "perdita_max_giorno_eur": 200, "capitale_minimo_eur": 500, "riacquisto_ore": 0.5}, "filtri": {"eta_max_ore": 24.0, "capitalizzazione_max_usd": 20000000, "liquidita_su_cap_min": 0.02, "volume_1h_min_usd": 5000, "scambi_1h_min": 60, "variazione_5m_min": -20, "variazione_5m_max": 40, "variazione_1h_min": -60, "variazione_1h_max": 400, "punteggio_min": 0}}, "esame": {"operazioni_min": 40, "giorni_min": 7, "fiducia_min_pct": 80}, "forex": {"margine_eur": 5.0, "leva_principali": 30, "leva_altre": 20, "durata_max_min": 15, "scivolamento_pip": 0.2, "spread_minimi": 3, "altre": ["AUDUSD"], "spread_pip": {"EURUSD": 1.0, "GBPUSD": 1.6, "USDCHF": 2.1, "USDCAD": 2.0, "AUDUSD": 1.2, "EURGBP": 1.6, "EURCHF": 2.2}}, "apprendimento": {"memoria": 0.995, "casi_minimi": 12, "casi_soldi_veri": 60, "meme": {"classica": {}, "lontana": {"stop_loss_pct": 15, "obiettivo_pct": 60, "quota_obiettivo": 1.0, "trailing_da_pct": 30, "trailing_pct": 15}, "media": {"stop_loss_pct": 18, "obiettivo_pct": 35, "quota_obiettivo": 1.0, "trailing_da_pct": 20, "trailing_pct": 12}, "vicina": {"stop_loss_pct": 12, "obiettivo_pct": 25, "quota_obiettivo": 1.0, "trailing_da_pct": 15, "trailing_pct": 10}, "paziente": {"stop_loss_pct": 25, "obiettivo_pct": 25, "quota_obiettivo": 1.0, "trailing_da_pct": 25, "trailing_pct": 25}, "rapida": {"stop_loss_pct": 12, "obiettivo_pct": 15, "quota_obiettivo": 1.0, "trailing_da_pct": 15, "trailing_pct": 10}, "prudente": {"stop_loss_pct": 8, "obiettivo_pct": 20, "quota_obiettivo": 1.0, "trailing_da_pct": 12, "trailing_pct": 8}}, "forex": {"pari": {"stop": 1.0, "obiettivo": 1.0}, "ampia": {"stop": 1.0, "obiettivo": 2.0}, "stretta": {"stop": 0.6, "obiettivo": 1.2}, "sicura": {"stop": 1.5, "obiettivo": 0.7}}}};
 /* Stesse regole di regole.py: test_web.py confronta le due versioni. */
 const R = {
   filtriMercato(c, cfg, ora) {
@@ -301,7 +318,9 @@ const R = {
 };
 </script>
 <script src="lightweight-charts-5.3.0.js"></script>
-<script src="grafici.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="scuola.js?v=9"></script>
+<script src="voce.js?v=9"></script>
+<script src="grafici.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 python allena.py registra --minuti 115
 python allena.py esplora --minuti 100    (mentre registra è attivo: molte operazioni finte con filtri di mercato larghi)
 python allena.py prova
+python allena.py casi casi.json    (ogni ingresso possibile rigiocato con tutte le uscite, per istruire l'app)
 python allena.py esporta docs/operazioni.json    (le operazioni di `esplora`, per mostrarle nell'app)
 
 La prova sceglie le regole sulla prima parte dei dati e le giudica sull'ultima, che non ha mai visto.
@@ -274,6 +275,23 @@ def ingressi(dati, cfg, da, a, attesa=1500):
     return esito
 
 
+def tipo(f):
+    """In che momento è la moneta: gli stessi quattro casi di Scuola.tipo in docs/scuola.js."""
+    return ("spinta" if f["var_5m"] >= 0 else "respiro") if f["var_1h"] >= 0 else ("rimbalzo" if f["var_5m"] >= 0 else "discesa")
+
+
+def casi(percorso, uscita):
+    """Ogni ingresso possibile nei dati registrati, rigiocato con tutte le uscite di [apprendimento.meme]: [ora, tipo, moneta, {uscita: euro}]."""
+    base = tomllib.loads((QUI / "config.toml").read_text(encoding="utf-8"))
+    dati, cfg, esito = Dati(percorso), regole.per_modo(base, "sim"), []
+    for coppia, t, p in ingressi(dati, cfg, dati.inizio, dati.fine, attesa=900):
+        g = {n: rigioca(dati, coppia, t, p, con(cfg, {"uscita": u})) for n, u in base["apprendimento"]["meme"].items()}
+        if all(g.values()):
+            esito.append([t, tipo(dati.a(coppia, t)), dati.foto[coppia][0]["simbolo"], {n: o.guadagno for n, o in g.items()}])
+    Path(uscita).write_text(json.dumps(sorted(esito)), encoding="utf-8")
+    print(len(esito), "casi")
+
+
 def valuta(dati, cfg, da, a):
     fine = cfg["uscita"]["durata_max_ore"] * 3600 + 180
     ops = [rigioca(dati, *s, cfg) for s in ingressi(dati, cfg, da, a - fine)]
@@ -342,7 +360,12 @@ if __name__ == "__main__":
     p.add_argument("--dati", default=QUI / "allenamento.db")
     x = sub.add_parser("esporta", help="scrive le operazioni di esplora in un file per l'app")
     x.add_argument("file")
+    c = sub.add_parser("casi", help="ogni ingresso possibile rigiocato con tutte le uscite")
+    c.add_argument("file")
+    c.add_argument("--dati", default=QUI / "allenamento.db")
     args = ap.parse_args()
+    if args.cmd == "casi":
+        raise SystemExit(casi(args.dati, args.file))
     if args.cmd == "esporta":
         raise SystemExit(0 if esporta(args.file) else 3)
     prova(args.dati) if args.cmd == "prova" else {"registra": registra, "esplora": esplora}[args.cmd](args.minuti)

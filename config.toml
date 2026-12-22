@@ -60,11 +60,11 @@ rincorsa_max_pct = 8         # se dal segnale è già salita più di così, non 
 # La puntata e i controlli antitruffa restano uguali. L'esame conta solo le operazioni che passano anche i filtri severi.
 [simulazione.capitale]
 iniziale_eur = 1000.0
-max_posizioni = 20
-max_operazioni_giorno = 200
+max_posizioni = 40
+max_operazioni_giorno = 500
 perdita_max_giorno_eur = 200
 capitale_minimo_eur = 500
-riacquisto_ore = 1
+riacquisto_ore = 0.5
 
 [simulazione.filtri]
 eta_max_ore = 24.0
@@ -82,3 +82,79 @@ punteggio_min = 0
 operazioni_min = 40
 giorni_min = 7
 fiducia_min_pct = 80
+
+# ---------- forex: solo in simulazione ----------
+[forex]
+margine_eur = 5.0            # quanto si impegna per ogni operazione
+leva_principali = 30         # massimo per i privati in Europa sulle coppie principali...
+leva_altre = 20              # ...e sulle altre
+durata_max_min = 15
+scivolamento_pip = 0.2       # differenza tra livello di stop e prezzo ottenuto
+spread_minimi = 3            # stop e obiettivo distano almeno 3 volte lo spread
+altre = ["AUDUSD"]
+
+[forex.spread_pip]           # spread tipici di un conto normale, un po' prudenti. Solo coppie con molti scambi su Kraken: lo yen non ne ha
+EURUSD = 1.0
+GBPUSD = 1.6
+USDCHF = 2.1
+USDCAD = 2.0
+AUDUSD = 1.2
+EURGBP = 1.6
+EURCHF = 2.2
+
+# ---------- apprendimento: uscite messe a confronto dopo ogni operazione ----------
+[apprendimento]
+memoria = 0.995              # quanto pesano i casi vecchi: 0.995 = contano soprattutto gli ultimi 200
+casi_minimi = 12             # sotto questi casi resta la regola di partenza
+casi_soldi_veri = 60         # con i soldi veri servono più prove, e in guadagno
+
+[apprendimento.meme.classica]   # quella di partenza, uguale a [uscita]
+[apprendimento.meme.lontana]
+stop_loss_pct = 15
+obiettivo_pct = 60
+quota_obiettivo = 1.0
+trailing_da_pct = 30
+trailing_pct = 15
+[apprendimento.meme.media]
+stop_loss_pct = 18
+obiettivo_pct = 35
+quota_obiettivo = 1.0
+trailing_da_pct = 20
+trailing_pct = 12
+[apprendimento.meme.vicina]
+stop_loss_pct = 12
+obiettivo_pct = 25
+quota_obiettivo = 1.0
+trailing_da_pct = 15
+trailing_pct = 10
+[apprendimento.meme.paziente]
+stop_loss_pct = 25
+obiettivo_pct = 25
+quota_obiettivo = 1.0
+trailing_da_pct = 25
+trailing_pct = 25
+[apprendimento.meme.rapida]
+stop_loss_pct = 12
+obiettivo_pct = 15
+quota_obiettivo = 1.0
+trailing_da_pct = 15
+trailing_pct = 10
+[apprendimento.meme.prudente]
+stop_loss_pct = 8
+obiettivo_pct = 20
+quota_obiettivo = 1.0
+trailing_da_pct = 12
+trailing_pct = 8
+
+[apprendimento.forex.pari]      # distanze in multipli del movimento tipico di 15 minuti
+stop = 1.0
+obiettivo = 1.0
+[apprendimento.forex.ampia]
+stop = 1.0
+obiettivo = 2.0
+[apprendimento.forex.stretta]
+stop = 0.6
+obiettivo = 1.2
+[apprendimento.forex.sicura]
+stop = 1.5
+obiettivo = 0.7

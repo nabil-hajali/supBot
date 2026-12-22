@@ -22,8 +22,18 @@ Ci sono due modi, con le stesse regole:
 | Quando lavora | solo a pagina aperta e schermo acceso | sempre |
 | Costo | gratis | gratis per 90 giorni con la prova di Google Cloud, poi a pagamento |
 
-Il sito ha tre schede: **Conto** (andamento dei 50 € e cose da fare), **Mercato** (monete esaminate) e **Risultati**. Toccando una moneta
-si aprono le candele con ingresso, stop e obiettivo. I grafici usano TradingView Lightweight Charts (Apache 2.0, licenza in `docs/`).
+Il sito ha quattro schede: **In diretta** (posizioni, domande pronte, attività del bot), **Mercati** (memecoin e forex), **Registro**
+(operazioni concluse, limiti, requisiti per i soldi veri) e **Cosa impara**. Toccando una moneta o un cambio si aprono le candele con
+ingresso, stop loss e take profit. I grafici usano TradingView Lightweight Charts (Apache 2.0, licenza in `docs/`).
+
+**Forex**: solo nel sito e solo in simulazione. Sette coppie di valute con prezzi di Kraken, quattro strategie, operazioni di 15 minuti al massimo.
+
+**Apprendimento**: dopo ogni operazione simulata il sito rigioca lo stesso caso con uscite diverse e da lì in poi usa quella che ha reso di più.
+Le situazioni che perdono si evitano quasi sempre. Con i soldi veri un'uscita cambia solo dopo 60 casi e se è in guadagno. Non è una garanzia:
+nel primo studio, 12 ore di forex e un'ora di memecoin, nessuna strategia guadagnava.
+
+**Robot**: `node robot.js MINUTI CARTELLA docs/operazioni.json` apre il sito in un browser senza schermo (serve Playwright) e lo lascia operare.
+L'app sul telefono legge quel file e mostra operazioni e lezioni.
 
 **Sito**: pubblica la cartella `docs` su un servizio come GitHub Pages, apri il link in Safari, poi Condividi, "Aggiungi alla schermata Home".
 Sito e bot tengono conti separati.
@@ -98,7 +108,7 @@ Senza Telegram, conferma da un secondo terminale: `python bot.py comprato 12 5` 
 | Guadagno | metà venduta a +45%, il resto quando scende del 25% dal massimo |
 | Perdita | vende a -25%, o se la liquidità cala del 40% |
 | Tempo | esce comunque dopo 15 minuti |
-| Simulazione | conto finto da 1000 €, fino a 20 operazioni insieme e filtri di mercato più larghi, per fare più operazioni. Puntata e controlli antitruffa restano uguali |
+| Simulazione | conto finto da 1000 €, fino a 40 operazioni insieme e filtri di mercato più larghi, per fare più operazioni. Puntata e controlli antitruffa restano uguali |
 | Freni | stop per oggi a -10 €, stop definitivo a 25 € |
 
 I freni bloccano i nuovi acquisti, non le perdite sulle monete già aperte.
@@ -106,6 +116,6 @@ I freni bloccano i nuovi acquisti, non le perdite sulle monete già aperte.
 ## File
 
 `config.toml` regole · `bot.py` comandi · `motore.py` ciclo · `regole.py` filtri e uscite · `fonti.py` dati di mercato ·
-`allena.py` registra il mercato e prova le regole · `archivio.py` storico · `avvisi.py` Telegram · `docs/` sito · `crea_installatore.py` server · `test_*.py` test (facoltativi)
+`allena.py` registra il mercato e prova le regole · `robot.js` fa lavorare il sito senza telefono · `archivio.py` storico · `avvisi.py` Telegram · `docs/` sito · `crea_installatore.py` server · `test_*.py` test (facoltativi)
 
 Se cambi `config.toml`, riporta gli stessi numeri nella riga `CFG` di `docs/index.html`: `test_web.py` controlla che coincidano.
