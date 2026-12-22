@@ -1,0 +1,45 @@
+"""La prova sui dati registrati deve dare lo stesso risultato del motore dal vivo."""
+import random
+
+import pytest
+
+import allena
+from test_bot import CFG, COPPIA, RISCHIO, T0, Banco
+
+
+def crea_dati(tmp_path, prezzi, passo=5):
+    db = allena.apri(tmp_path / "a.db")
+    for i, p in enumerate(prezzi):
+        f = {**COPPIA, "prezzo": p, "liquidita": 40000 * p ** .5, "ts": T0 + i * passo, "vol_5m": 0, "acquisti_5m": 0, "vendite_5m": 0}
+        db.execute(f"INSERT INTO foto VALUES ({','.join('?' * len(allena.FOTO))})", [f[k] for k in allena.FOTO])
+    db.execute("INSERT INTO rischi VALUES (?,?,?)", (T0, COPPIA["mint"], allena.json.dumps(RISCHIO)))
+    return allena.Dati(tmp_path / "a.db")
+
+
+@pytest.mark.parametrize("seme", range(12))
+def test_come_il_motore(tmp_path, seme):
+    r, prezzi = random.Random(seme), [1.0] * 13
+    for _ in range(300):
+        prezzi.append(prezzi[-1] * (1 + r.gauss(.001, .03)))
+    banco = Banco(tmp_path)
+    banco.m.c.update(prezzo=1.0)
+    banco.b.cerca()
+    for i, p in enumerate(prezzi[1:], 1):
+        banco.avanti(5, prezzo=p)
+        if i == 12:
+            banco.b.cerca()
+    vero = banco.op()
+    dati = crea_dati(tmp_path, prezzi)
+    finto = allena.rigioca(dati, COPPIA["coppia"], T0 + 60, 1.0, CFG)
+    if vero.stato == "annullata":
+        assert finto is None
+    else:
+        assert vero.stato == "chiusa"
+        assert (finto.motivo, finto.chiusa_ts) == (vero.motivo, vero.chiusa_ts)
+        assert finto.incassato == pytest.approx(vero.incassato)
+
+
+def test_non_sbircia_il_futuro(tmp_path):
+    dati = crea_dati(tmp_path, [1.0, 2.0, 3.0])
+    assert dati.a(COPPIA["coppia"], T0 + 7)["prezzo"] == 2.0
+    assert dati.a(COPPIA["coppia"], T0 - 1) is None and dati.a(COPPIA["coppia"], T0 + 100) is None

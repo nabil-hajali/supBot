@@ -1,17 +1,26 @@
-"""Allenamento: registra il mercato dal vivo e intanto opera in simulazione (soldi finti).
+"""Allenamento: registra il mercato dal vivo, opera in simulazione e confronta regole diverse sui dati registrati.
 
 python allena.py registra --minuti 115
+python allena.py prova
+
+La prova sceglie le regole sulla prima parte dei dati e le giudica sull'ultima, che non ha mai visto.
+I filtri antitruffa non vengono mai allentati.
 """
 import argparse
+import bisect
+import copy
+import itertools
 import json
 import logging
+import math
 import sqlite3
 import threading
 import time
 import tomllib
 from pathlib import Path
 
-from archivio import Archivio
+import regole
+from archivio import Archivio, Operazione
 from avvisi import Avvisi
 from fonti import DS, ErroreFonte, Http, Mercato, leggi_coppia
 from motore import Motore
@@ -113,10 +122,147 @@ def registra(minuti):
     print("\n" + motore.riepilogo())
 
 
+# ---------- prova delle regole sui dati registrati ----------
+class Dati:
+    def __init__(self, percorso):
+        db = sqlite3.connect(f"file:{percorso}?mode=ro", uri=True)
+        self.foto, self.tempi, self.trader, self.rischi = {}, {}, {}, {}
+        for riga in db.execute(f"SELECT {', '.join(FOTO)} FROM foto ORDER BY ts"):
+            f = dict(zip(FOTO, riga))
+            self.foto.setdefault(f["coppia"], []).append(f)
+        self.tempi = {k: [f["ts"] for f in v] for k, v in self.foto.items()}
+        for ts, coppia, *t in db.execute("SELECT * FROM trader ORDER BY ts"):
+            self.trader.setdefault(coppia, []).append((ts, tuple(t)))
+        for _, mint, d in db.execute("SELECT * FROM rischi ORDER BY ts DESC"):
+            self.rischi[mint] = json.loads(d)  # resta il primo report, quello che si conosceva all'inizio
+        self.inizio = min((t[0] for t in self.tempi.values()), default=0)
+        self.fine = max((t[-1] for t in self.tempi.values()), default=0)
+
+    def a(self, coppia, t):
+        """Ultima foto nota all'istante t, al massimo di 40 secondi prima."""
+        i = bisect.bisect_right(self.tempi[coppia], t) - 1
+        return self.foto[coppia][i] if i >= 0 and t - self.tempi[coppia][i] <= 40 else None
+
+    def trader_a(self, f):
+        """Trader unici noti in quel momento, altrimenti una stima prudente dagli scambi."""
+        noti = [x for ts, x in self.trader.get(f["coppia"], []) if f["ts"] - 900 <= ts <= f["ts"]]
+        return noti[-1] if noti else (f["acquisti_1h"] * .45, f["vendite_1h"] * .45, (f["acquisti_1h"] + f["vendite_1h"]) * .35)
+
+
+def rigioca(dati, coppia, t_segnale, prezzo_segnale, cfg):
+    """Una sola operazione, con gli stessi ritardi e costi del motore. None se non si compra o se i dati finiscono prima."""
+    t, k = cfg["tempi"], cfg["capitale"]
+    i = bisect.bisect_left(dati.tempi[coppia], t_segnale + t["ritardo_umano_sec"])
+    foto = dati.foto[coppia]
+    if i >= len(foto) or foto[i]["ts"] - t_segnale > t["scadenza_segnale_sec"] or not foto[i]["prezzo"]:
+        return None
+    f = foto[i]
+    if not -10 <= 100 * (f["prezzo"] / prezzo_segnale - 1) <= cfg["uscita"]["rincorsa_max_pct"]:
+        return None
+    op = Operazione("sim", f["mint"], coppia, f["simbolo"], t_segnale, prezzo_segnale, 0, "aperta", f["ts"], f["prezzo"], f["liquidita"] or 0,
+                    k["puntata_eur"], regole.compra(k["puntata_eur"], f["prezzo"], f["liquidita"], cfg), massimo=f["prezzo"])
+    for f in foto[i + 1:]:
+        if not f["prezzo"]:
+            continue
+        op.massimo = max(op.massimo, f["prezzo"])
+        scelta = regole.decidi_uscita(op, f["prezzo"], f["liquidita"], f["ts"], cfg)
+        if scelta and scelta[0] > op.vendita_quota:
+            op.vendita_ts = op.vendita_ts or f["ts"]
+            op.vendita_quota, op.vendita_motivo = scelta
+        if op.vendita_quota and f["ts"] - op.vendita_ts >= t["ritardo_umano_sec"]:
+            op.incassato += regole.vendi(op.quantita * op.vendita_quota, f["prezzo"], f["liquidita"], cfg)
+            op.quantita *= 1 - op.vendita_quota
+            if op.vendita_quota >= 1:
+                op.stato, op.chiusa_ts, op.motivo, op.ultimo_prezzo = "chiusa", f["ts"], op.vendita_motivo, f["prezzo"]
+                return op
+            op.obiettivo_fatto, op.vendita_quota, op.vendita_ts = 1, 0.0, 0.0
+    return None
+
+
+def ingressi(dati, cfg, da, a, attesa=1500):
+    """Segnali che il bot avrebbe dato: filtri superati in due controlli di fila. Stessa moneta al massimo ogni 25 minuti."""
+    esito, minimo = [], cfg["filtri"]["punteggio_min"]
+    for coppia, foto in dati.foto.items():
+        rischio, prima, libero = dati.rischi.get(foto[0]["mint"]), None, 0
+        if rischio is None or regole.filtri_rischio(rischio, (1e9, 1e9, 1e9), cfg):
+            continue
+        t = da
+        while t < a:
+            f, buona = dati.a(coppia, t), False
+            if f and t >= libero and not regole.filtri_mercato(f, cfg, t):
+                trader = dati.trader_a(f)
+                buona = not regole.filtri_rischio(rischio, trader, cfg) and regole.punteggio(f, rischio, trader) >= minimo
+            if buona and prima and f["prezzo"] >= prima * .95:
+                esito.append((coppia, t, f["prezzo"]))
+                libero, buona = t + attesa, False
+            prima = f["prezzo"] if buona else None
+            t += cfg["tempi"]["ricerca_sec"]
+    return esito
+
+
+def valuta(dati, cfg, da, a):
+    fine = cfg["uscita"]["durata_max_ore"] * 3600 + 180
+    ops = [rigioca(dati, *s, cfg) for s in ingressi(dati, cfg, da, a - fine)]
+    return [o for o in ops if o]
+
+
+def voto(ops):
+    """Media meno un errore standard: premia chi guadagna spesso, non chi ha avuto un colpo di fortuna."""
+    g = [o.guadagno for o in ops]
+    if len(g) < 8 or len({o.mint for o in ops}) < 5:
+        return -math.inf
+    m = sum(g) / len(g)
+    return m - math.sqrt(sum((x - m) ** 2 for x in g) / (len(g) - 1) / len(g))
+
+
+def riga(nome, ops):
+    g = [o.guadagno for o in ops]
+    if not g:
+        return f"{nome:<34} nessuna operazione"
+    return (f"{nome:<34} {len(g):>3} op su {len({o.mint for o in ops}):>2} monete, in guadagno {100 * sum(x > 0 for x in g) / len(g):>3.0f}%, "
+            f"media {sum(g) / len(g):+.2f} €, totale {sum(g):+.2f} €, senza la migliore {sum(g) - max(g):+.2f} €")
+
+
+def varianti(gruppo):
+    if gruppo == "ingresso":
+        for m5, h1, liq, p in itertools.product([(-5, 15), (0, 15), (3, 25), (-20, 0)], [(5, 150), (20, 300), (-50, 50), (-90, 1000)], [15000, 25000, 40000], [0, 45, 55]):
+            yield {"filtri": dict(variazione_5m_min=m5[0], variazione_5m_max=m5[1], variazione_1h_min=h1[0], variazione_1h_max=h1[1], liquidita_min_usd=liq, punteggio_min=p)}
+    else:
+        for stop, (ob, quota), (da, tr) in itertools.product([8, 12, 18, 25], [(15, 1.0), (25, 1.0), (25, .5), (45, .5), (45, 1.0)], [(10, 8), (15, 12), (25, 25)]):
+            yield {"uscita": dict(stop_loss_pct=stop, obiettivo_pct=ob, quota_obiettivo=quota, trailing_da_pct=da, trailing_pct=tr)}
+
+
+def con(cfg, cambi):
+    nuovo = copy.deepcopy(cfg)
+    for parte, valori in cambi.items():
+        nuovo[parte].update(valori)
+    return nuovo
+
+
+def prova(percorso, quota=.6):
+    cfg, dati = tomllib.loads((QUI / "config.toml").read_text(encoding="utf-8")), Dati(percorso)
+    meta = dati.inizio + quota * (dati.fine - dati.inizio)
+    print(f"Dati: {(dati.fine - dati.inizio) / 60:.0f} minuti, {len(dati.foto)} monete, {len(dati.rischi)} con controllo antitruffa")
+    migliore, provate = cfg, 0
+    for gruppo in ("uscita", "ingresso", "uscita"):
+        scelte = [con(migliore, v) for v in varianti(gruppo)]
+        provate += len(scelte)
+        migliore = max([migliore, *scelte], key=lambda c: voto(valuta(dati, c, dati.inizio, meta)))
+    print(f"Combinazioni provate: {provate}\n")
+    for nome, c in (("regole attuali", cfg), ("regole allenate", migliore)):
+        print(riga(nome + ", allenamento", valuta(dati, c, dati.inizio, meta)))
+        print(riga(nome + ", verifica", valuta(dati, c, meta, dati.fine)))
+    diverse = {p: {k: v for k, v in migliore[p].items() if v != cfg[p][k]} for p in ("filtri", "uscita")}
+    print("\nDifferenze:", json.dumps(diverse, ensure_ascii=False))
+    return migliore
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("registra", help="opera in simulazione e registra il mercato")
     r.add_argument("--minuti", type=float, default=115)
+    p = sub.add_parser("prova", help="confronta regole diverse sui dati registrati")
+    p.add_argument("--dati", default=QUI / "allenamento.db")
     args = ap.parse_args()
-    registra(args.minuti)
+    registra(args.minuti) if args.cmd == "registra" else prova(args.dati)
