@@ -39,6 +39,16 @@ Per riavviarlo da una sessione nuova: copia `docs/operazioni.json` fuori dalla r
 `./pubblica.sh COPIA ALTRO_CLONE`. Il robot riparte dal conto e dalle lezioni pubblicate. Prima di fermarsi conclude le operazioni aperte.
 Dopo ogni modifica all'app: `pytest`, `node prova_app.js`, poi aumenta `versione` e i `?v=` in `docs/index.html`.
 
+**Robot sempre acceso su un Mac**: apri il Terminale e incolla
+
+    git clone https://github.com/nabil-hajali/supBot.git ~/supBot-robot && bash ~/supBot-robot/robot_mac.sh avvia
+
+Riparte da solo se si ferma e pubblica i risultati ogni 15 minuti. Tieni il Mac in carica, online e col coperchio aperto.
+Per controllarlo o spegnerlo: `bash ~/supBot-robot/robot_mac.sh stato` oppure `ferma`.
+Da lontano: scrivi `spento` o `acceso` in `comando_robot.txt` su GitHub. Da spento non apre nulla, conclude le operazioni in corso e aspetta.
+
+Usa un robot alla volta: due insieme si sovrascrivono le operazioni.
+
 **Sito**: pubblica la cartella `docs` su un servizio come GitHub Pages, apri il link in Safari, poi Condividi, "Aggiungi alla schermata Home".
 Sito e bot tengono conti separati.
 
@@ -120,6 +130,6 @@ I freni bloccano i nuovi acquisti, non le perdite sulle monete già aperte.
 ## File
 
 `config.toml` regole · `bot.py` comandi · `motore.py` ciclo · `regole.py` filtri e uscite · `fonti.py` dati di mercato ·
-`allena.py` registra il mercato e prova le regole · `robot.js` fa lavorare il sito senza telefono · `pubblica.sh` ne invia le operazioni · `prova_app.js` prova l'app · `archivio.py` storico · `avvisi.py` Telegram · `docs/` sito · `crea_installatore.py` server · `test_*.py` test (facoltativi)
+`allena.py` registra il mercato e prova le regole · `robot.js` fa lavorare il sito senza telefono · `robot_mac.sh` lo tiene acceso su un Mac · `pubblica.sh` ne invia le operazioni · `prova_app.js` prova l'app · `archivio.py` storico · `avvisi.py` Telegram · `docs/` sito · `crea_installatore.py` server · `test_*.py` test (facoltativi)
 
 Se cambi `config.toml`, riporta gli stessi numeri nella riga `CFG` di `docs/index.html`: `test_web.py` controlla che coincidano.

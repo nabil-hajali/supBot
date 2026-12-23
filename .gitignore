@@ -2,3 +2,5 @@ segreti.toml
 *.db*
 *.log
 __pycache__/
+dati/
+node_modules/
