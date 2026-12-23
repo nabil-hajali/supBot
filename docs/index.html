@@ -5,7 +5,7 @@
 <title>supBot</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="versione" content="11">
+<meta name="versione" content="12">
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -268,6 +268,12 @@ const R = {
     if (v >= u.obiettivo_pct && !op.obiettivo_fatto) return [u.quota_obiettivo, "obiettivo raggiunto"];
     return null;
   },
+  scomponiStop(o, stop, cfg) {
+    if (o.stato !== "chiusa" || o.motivo !== "stop loss" || o.obiettivo_fatto || !o.innesco_prezzo) return null;
+    const q = R.compra(o.spesa, o.prezzo_entrata, o.liquidita_entrata, cfg), innesco = R.vendi(q, o.innesco_prezzo, o.innesco_liquidita, cfg);
+    const previsto = R.vendi(q, stop, o.liquidita_entrata * Math.sqrt(stop / o.prezzo_entrata), cfg);  // la liquidità segue la radice del prezzo
+    return [previsto - o.spesa, innesco - previsto, o.incassato - innesco];
+  },
   blocco(cassa, patrimonio, aperte, oggiN, oggiPnl, cfg) {
     const c = cfg.capitale;
     if (patrimonio <= c.capitale_minimo_eur) return "capitale minimo raggiunto: esperimento finito";
@@ -315,9 +321,9 @@ const R = {
 };
 </script>
 <script src="lightweight-charts-5.3.0.js"></script>
-<script src="scuola.js?v=11"></script>
-<script src="voce.js?v=11"></script>
-<script src="grafici.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="scuola.js?v=12"></script>
+<script src="voce.js?v=12"></script>
+<script src="grafici.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

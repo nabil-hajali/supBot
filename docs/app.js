@@ -292,6 +292,7 @@ function passoAperta(o, c) {
   if (scelta && scelta[0] > o.vendita_quota) {
     if (!o.vendita_quota) o.vendita_ts = ora();
     [o.vendita_quota, o.vendita_motivo] = scelta;
+    Object.assign(o, { innesco_ts: ora(), innesco_prezzo: o.ultimo_prezzo, innesco_liquidita: o.ultima_liquidita });
     delete bozze["v" + o.id];
     if (o.modo === "reale") { annota("vendi", `Vendi ${o.simbolo}: ${scelta[1]}.`, o.coppia); telegram(`Vendi ${scelta[0] >= 1 ? "tutto" : "il " + 100 * scelta[0] + "%"} di ${o.simbolo}: ${scelta[1]}`); }
     suona();
@@ -310,7 +311,7 @@ function registraVendita(o, incasso) {
 function chiusa(o) {
   if (o.bot) return;  // la racconta già il diario del robot
   const x = guadagno(o);
-  annota(x < 0 ? "perdita" : "guadagno", `Chiusa ${o.simbolo}: ${o.motivo}, ${segno(x)}${dopo(o)}.`, o.coppia);
+  annota(x < 0 ? "perdita" : "guadagno", `Chiusa ${o.simbolo}: ${o.motivo}, ${segno(x)}${dopo(o)}.${o.motivo === "stop loss" && o.sl && !forex(o) ? " " + Voce.stop(o, utili) : ""}`, o.coppia);
   if (o.modo === "sim") telegram(`Simulazione: chiusa ${o.simbolo}, ${o.motivo}, ${segno(x)}`, true);
 }
 
@@ -504,7 +505,7 @@ function previsione(o) {
 function soglie(o) {
   const l = previsione(o), k = conUscita(o).uscita, var_ = p => forex(o) ? "" : pct(100 * (p / l.base.prezzo_entrata - 1)) + ", ";
   const parte = !forex(o) && k.quota_obiettivo < 1 ? `vende il ${100 * k.quota_obiettivo}%` : l.obiettivo ? segno(l.esito(l.obiettivo)) : "";
-  return `<div class="soglie"><div><small>${l.mobile ? "Stop loss mobile" : "Stop loss"}</small><b>${numero(o, l.stop)}</b><small>${var_(l.stop)}${segno(l.esito(l.stop))}</small></div>
+  return `<div class="soglie"><div><small>${l.mobile ? "Stop loss mobile" : "Stop loss"}</small><b>${numero(o, l.stop)}</b><small>${var_(l.stop)}${segno(l.esito(l.stop))}</small>${forex(o) ? "" : "<small>non garantito</small>"}</div>
     <div><small>Take profit</small><b>${l.obiettivo ? numero(o, l.obiettivo) : "Raggiunto"}</b><small>${l.obiettivo ? var_(l.obiettivo) + parte : "il resto segue lo stop"}</small></div></div>`
     + (o.stato === "aperta" ? `<div class="conto-rovescia"><span>Chiude al massimo tra</span><b data-fine="${fine(o)}">${mancano(fine(o))}</b></div>` : "");
 }
@@ -622,7 +623,7 @@ function statistiche(chiuse) {
 const griglia = v => v.map(([t, x, s]) => `<div><small>${t}</small><b class="${s ? verso(s) : ""}">${x}</b></div>`).join("");
 const metro = (t, testo, quota, allerta) => `<li class="metro" style="--v:${Math.max(0, Math.min(100, 100 * quota)).toFixed(0)}%${allerta ? ";--c:var(--giuf)" : ""}"><span>${t}</span><b>${testo}</b></li>`;
 const scelte = (v, attuale, d) => v.map(([k, t]) => `<button data-${d}="${k}" aria-pressed="${k === attuale}">${t}</button>`).join("");
-const utili = { esc, euro, segno, grande, orario, livelli, numero, mancano, fine };
+const utili = { esc, euro, segno, pct, grande, orario, livelli, numero, mancano, fine };
 const situazioneVoce = s => ({ monete, regole: regole(), cambi: [...cambi.values()], blocco: blocco(), aperte: s.aperte, gruppi: gruppi(), s, k: regole().capitale, veri: S.modo === "reale", conteggi: S.conteggi, u: utili });
 const scrivi = (id, html) => { const e = $(id); if (e._html !== html) { e._html = html; e.innerHTML = html; } };  // ridisegna solo ciò che cambia
 function disegna() {
@@ -681,7 +682,7 @@ function disegna() {
     scrivi("perop", ult.length > 1 ? `<div class="sezione"><div class="titolo"><h2>Risultato per operazione</h2><small>${t.n > 40 ? "ultime 40" : "dalla prima all'ultima"}</small></div><div class="barre" role="img" aria-label="Guadagno o perdita di ogni operazione, valori nell'elenco">${ult.map(x => `<i class="${verso(x)}" style="--h:${(48 * Math.abs(x) / alto).toFixed(1)}%"></i>`).join("")}</div></div>` : "");
     $("nconcluse").textContent = t.n ? `${t.n > 100 ? "ultime 100 di " : ""}${t.n}` : "";
     scrivi("storico", v.slice().reverse().slice(0, 100).map(o => `<li><button class="moneta" data-coppia="${esc(o.coppia)}">${logo(o.simbolo, viste.get(o.coppia)?.logo)}<span><b>${esc(o.simbolo)}</b><small>${esc(o.motivo)}, ${tempo(o.chiusa_ts)}</small></span><span></span><span class="${verso(guadagno(o))}"><b>${segno(guadagno(o))}</b>${pctFine(100 * guadagno(o) / o.spesa)}</span>
-      <em><span>${descrivi(o)}</span><span>Ingresso ${numero(o, o.prezzo_entrata)}</span><span>Uscita ${numero(o, o.ultimo_prezzo)}</span>${o.sl ? `<span>Stop loss ${numero(o, o.sl)}</span><span>Take profit ${numero(o, o.tp)}</span>` : ""}<span>Durata ${durata(o.chiusa_ts - o.aperta_ts)}</span></em></button></li>`).join("") || `<li class="vuota">Le operazioni concluse compaiono qui.</li>`);
+      <em><span>${descrivi(o)}</span><span>Ingresso ${numero(o, o.prezzo_entrata)}</span><span>Uscita ${numero(o, o.ultimo_prezzo)}</span>${o.sl ? `<span>Stop loss ${numero(o, o.sl)}</span><span>Take profit ${numero(o, o.tp)}</span>` : ""}<span>Durata ${durata(o.chiusa_ts - o.aperta_ts)}</span>${o.motivo === "stop loss" && o.sl && !forex(o) ? `<span>${Voce.stop(o, utili)}</span>` : ""}</em></button></li>`).join("") || `<li class="vuota">Le operazioni concluse compaiono qui.</li>`);
     scrivi("limiti", metro("Posizioni aperte", `${s.aperte.length} su ${k.max_posizioni}`, s.aperte.length / k.max_posizioni) + metro("Operazioni di oggi", `${s.oggiN} su ${k.max_operazioni_giorno}`, s.oggiN / k.max_operazioni_giorno)
       + metro("Perdita di oggi", `${euro(persi)} su ${euro(k.perdita_max_giorno_eur)}`, persi / k.perdita_max_giorno_eur, true) + `<li><span>Stop definitivo agli acquisti</span><b>sotto ${euro(k.capitale_minimo_eur)}</b></li>`);
     const es = esame();

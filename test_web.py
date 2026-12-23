@@ -65,3 +65,21 @@ def test_stessa_lettura_dei_report():
            "token": {"supply": 200}, "creatorBalance": 8, "token_extensions": {"permanentDelegate": "x"}, "totalHolders": 5, "graphInsidersDetected": 3}
     out = subprocess.run(["node", "-e", JS + "console.log(JSON.stringify(R.leggiRischio(JSON.parse(process.argv[1]))))", json.dumps(rep)], capture_output=True, text=True, check=True)
     assert json.loads(out.stdout) == fonti.leggi_rischio(rep)
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="serve node")
+def test_stessa_scomposizione_dello_stop():
+    r, casi = random.Random(5), []
+    for _ in range(300):
+        inn, usc = r.uniform(.05, .92), r.uniform(.05, 1)
+        casi.append(dict(stato="chiusa", motivo=r.choice(["stop loss"] * 5 + ["tempo massimo"]), obiettivo_fatto=0, spesa=5, incassato=r.uniform(0, 5), prezzo_entrata=1.0, liquidita_entrata=r.uniform(1e4, 1e5),
+                         ultimo_prezzo=usc, innesco_prezzo=r.choice([0, inn, inn]), innesco_liquidita=r.uniform(5e3, 5e4), sl=.92))
+    voce = (QUI / "docs/voce.js").read_text(encoding="utf-8")
+    prog = JS + voce + """
+    const u = { pct: x => x.toFixed(0) + "%", segno: x => x.toFixed(2) };
+    console.log(JSON.stringify(JSON.parse(require("fs").readFileSync(0, "utf8")).map(o => [R.scomponiStop(o, o.sl, CFG), Voce.stop(o, u)])));"""
+    js = json.loads(subprocess.run(["node", "-e", prog], input=json.dumps(casi), capture_output=True, text=True, check=True).stdout)
+    for o, (parti, testo) in zip(casi, js):
+        atteso = regole.scomponi_stop(SimpleNamespace(**o), o["sl"], CFG)
+        assert parti == (pytest.approx(list(atteso)) if atteso else None)
+        assert testo.startswith("Stop a -8%") and ("scattato" in testo) == bool(o["innesco_prezzo"]) and ("crollo" in testo) == bool(atteso)

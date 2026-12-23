@@ -36,6 +36,11 @@ const Voce = (() => {
     return li(aperte.slice(0, 4).map(o => { const l = u.livelli(o); return `<b>${u.esc(o.simbolo)}</b>: esco in perdita a ${u.numero(o, l.stop)}${l.obiettivo ? `, in guadagno a ${u.numero(o, l.obiettivo)}` : ""}. Altrimenti chiudo tra ${u.mancano(u.fine(o))}.`; })
       .concat(aperte.length > 4 ? [`E altre ${aperte.length - 4}: toccale nell'elenco per vedere i livelli.`] : []));
   }
+  /* Dove doveva fermarsi, dove si è accorto del calo e dove ha venduto davvero. */
+  function stop(o, u) {
+    const v = p => u.pct(100 * (p / o.prezzo_entrata - 1)), x = R.scomponiStop(o, o.sl, CFG);
+    return `Stop a ${v(o.sl)}${o.innesco_prezzo ? `, scattato a ${v(o.innesco_prezzo)}` : ""}, venduta a ${v(o.ultimo_prezzo)}.${x ? ` Previsto ${u.segno(x[0])}, crollo ${u.segno(x[1])}, attesa della vendita ${u.segno(x[2])}.` : ""}`;
+  }
   const NOMI = { spinta: "Memecoin in salita", respiro: "Memecoin in pausa dopo una salita", rimbalzo: "Memecoin in ripresa dopo un calo", discesa: "Memecoin in discesa", tendenza: "Forex: segue la tendenza", ritorno: "Forex: rientro dopo un eccesso", rottura: "Forex: rottura di un livello", falsa: "Forex: contro la rottura" };
   const uscitaMeme = n => { const k = { ...CFG.uscita, ...CFG.apprendimento.meme[n] }; return `stop −${num(k.stop_loss_pct)}%, obiettivo +${num(k.obiettivo_pct)}%`; };
   const uscitaFx = n => { const k = CFG.apprendimento.forex[n]; return `stop ${num(k.stop)}×, obiettivo ${num(k.obiettivo)}× il movimento tipico`; };
@@ -63,7 +68,7 @@ const Voce = (() => {
     const k = d.k, c = CFG.costi, f = d.regole.filtri, fx = CFG.forex;
     return `<h4>Soldi</h4><p>${d.u.euro(k.puntata_eur)} per operazione, fino a ${k.max_posizioni} aperte insieme e ${k.max_operazioni_giorno} al giorno. Mi fermo se in un giorno perdo ${d.u.euro(k.perdita_max_giorno_eur)}.</p>
       <h4>Quando compro una memecoin</h4><p>Deve avere almeno ${num(f.eta_min_ore)} ora di vita, ${d.u.grande(f.liquidita_min_usd)} di liquidità e scambi veri. Poi controllo le truffe: liquidità bloccata, pochi grandi proprietari, nessuna trappola nel contratto. Deve superare tutto due volte di fila.</p>
-      <h4>Quando la vendo</h4><p>Allo stop loss, al take profit, se la liquidità scappa o dopo 15 minuti. All'inizio lo stop è a −${num(CFG.uscita.stop_loss_pct)}% e a +${num(CFG.uscita.obiettivo_pct)}% vendo metà. In simulazione i livelli cambiano con quello che imparo.</p>
+      <h4>Quando la vendo</h4><p>Allo stop loss, al take profit, se la liquidità scappa o dopo 15 minuti. Lo stop è un avviso, non una garanzia: se il prezzo crolla in pochi secondi si vende molto più in basso, anche a zero. All'inizio lo stop è a −${num(CFG.uscita.stop_loss_pct)}% e a +${num(CFG.uscita.obiettivo_pct)}% vendo metà. In simulazione i livelli cambiano con quello che imparo.</p>
       <h4>Forex</h4><p>${Object.keys(fx.spread_pip).length} coppie di valute, solo in simulazione. Entro al rialzo o al ribasso quando una delle quattro strategie dà un segnale. Impegno ${d.u.euro(fx.margine_eur)} con leva ${fx.leva_principali} a 1, oppure ${fx.leva_altre} a 1 sulle coppie minori: sono i massimi europei per i privati. Il mercato è chiuso nel fine settimana.</p>
       <h4>Costi già contati</h4><p>Memecoin: circa ${num(c.commissione_pct + c.slittamento_pct)}% a ogni passaggio più ${d.u.euro(c.fisso_eur)}. Una moneta deve salire di circa il 9% solo per andare in pari. Forex: la differenza tra prezzo di acquisto e di vendita.</p>
       <h4>Soldi veri</h4><p>Solo memecoin, con filtri più severi. Compri e vendi tu dal wallet: io non lo tocco mai.</p>`;
@@ -76,6 +81,6 @@ const Voce = (() => {
       + box("Ultime lezioni", "", lezioni.length ? `<ul class="diario">${lezioni.slice(0, 20).map(([ts, t]) => `<li><div><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-scuola"/></svg><span>${u.esc(t)}</span><time>${u.orario(ts)}</time></div></li>`).join("")}</ul>` : `<div class="vuota">La prima lezione arriva circa 16 minuti dopo la prima operazione.</div>`)
       + `<p class="muto">Imparare dagli errori riduce quelli ripetuti, ma non garantisce guadagni. Con i soldi veri un'uscita cambia solo dopo ${CFG.apprendimento.casi_soldi_veri} casi e se è in guadagno.</p>`;
   }
-  return { DOMANDE, NOMI, motivo, risposta, regole, scuola };
+  return { DOMANDE, NOMI, motivo, stop, risposta, regole, scuola };
 })();
 if (typeof module !== "undefined") module.exports = { Voce };

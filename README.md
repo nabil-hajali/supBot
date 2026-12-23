@@ -111,6 +111,10 @@ Senza Telegram, conferma da un secondo terminale: `python bot.py comprato 12 5` 
 | Simulazione | conto finto da 1000 €, fino a 40 operazioni insieme e filtri di mercato più larghi, per fare più operazioni. Puntata e controlli antitruffa restano uguali |
 | Freni | stop per oggi a -10 €, stop definitivo a 25 € |
 
+Lo stop loss è un avviso, non una garanzia: se il prezzo crolla in pochi secondi si vende molto più in basso. Il massimo che puoi perdere è la puntata, non la percentuale dello stop.
+Per ogni stop il registro mostra a che prezzo è scattato e a che prezzo ha venduto, e divide la perdita tra crollo e attesa.
+`python allena.py stop docs/operazioni.json` fa lo stesso conto su tutte le operazioni chiuse.
+
 I freni bloccano i nuovi acquisti, non le perdite sulle monete già aperte.
 
 ## File

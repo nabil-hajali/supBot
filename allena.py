@@ -4,6 +4,7 @@ python allena.py registra --minuti 115
 python allena.py esplora --minuti 100    (mentre registra è attivo: molte operazioni finte con filtri di mercato larghi)
 python allena.py prova
 python allena.py casi casi.json    (ogni ingresso possibile rigiocato con tutte le uscite, per istruire l'app)
+python allena.py stop docs/operazioni.json    (quanto gli stop loss hanno perso oltre il previsto, e perché)
 python allena.py esporta docs/operazioni.json    (le operazioni di `esplora`, per mostrarle nell'app)
 
 La prova sceglie le regole sulla prima parte dei dati e le giudica sull'ultima, che non ha mai visto.
@@ -20,7 +21,7 @@ import sqlite3
 import threading
 import time
 import tomllib
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import regole
@@ -197,6 +198,31 @@ def esporta(percorso, archivio=None):
     return True
 
 
+def righe_stop(operazioni, cfg):
+    """Per ogni stop loss chiuso sulle memecoin: livello, innesco, uscita (in % dall'ingresso) e perdita oltre il previsto in euro."""
+    base, righe = Operazione("sim", "", "", "", 0, 0, 0), []
+    for d in operazioni:
+        if d.get("mercato") == "forex" or d["stato"] != "chiusa" or d["motivo"] != "stop loss":
+            continue
+        op = Operazione(**{k: d.get(k, v) for k, v in asdict(base).items()})
+        var = lambda p: 100 * (p / op.prezzo_entrata - 1)
+        # senza il prezzo dell'innesco resta solo l'eccesso totale: lo ricavo fingendo che la vendita sia stata immediata
+        parti = regole.scomponi_stop(op, d["sl"], cfg)
+        intero = parti or regole.scomponi_stop(replace(op, innesco_prezzo=op.ultimo_prezzo, innesco_liquidita=op.ultima_liquidita), d["sl"], cfg)
+        righe.append({"simbolo": op.simbolo, "stop": var(d["sl"]), "innesco": var(op.innesco_prezzo) if op.innesco_prezzo else None, "uscita": var(op.ultimo_prezzo),
+                      "risultato": op.guadagno, "oltre": intero[1] + intero[2] if intero else None, "crollo": parti and parti[1], "ritardo": parti and parti[2]})
+    return righe
+
+
+def mostra_stop(percorso):
+    cfg = tomllib.loads((QUI / "config.toml").read_text(encoding="utf-8"))
+    n = lambda x, f: "ignoto" if x is None else format(x, f)
+    print(f"{'moneta':<16} {'stop':>7} {'innesco':>7} {'uscita':>7} {'esito €':>8} {'oltre €':>8} {'crollo €':>8} {'attesa €':>8}")
+    for r in righe_stop(json.loads(Path(percorso).read_text(encoding="utf-8"))["operazioni"], cfg):
+        print(f"{r['simbolo']:<16} {r['stop']:>+6.0f}% {n(r['innesco'], '+.0f'):>7} {r['uscita']:>+6.0f}% {r['risultato']:>+8.2f} "
+              f"{n(r['oltre'], '+.2f'):>8} {n(r['crollo'], '+.2f'):>8} {n(r['ritardo'], '+.2f'):>8}")
+
+
 # ---------- prova delle regole sui dati registrati ----------
 class Dati:
     def __init__(self, percorso):
@@ -363,7 +389,11 @@ if __name__ == "__main__":
     c = sub.add_parser("casi", help="ogni ingresso possibile rigiocato con tutte le uscite")
     c.add_argument("file")
     c.add_argument("--dati", default=QUI / "allenamento.db")
+    s = sub.add_parser("stop", help="quanto gli stop loss hanno perso oltre il previsto")
+    s.add_argument("file")
     args = ap.parse_args()
+    if args.cmd == "stop":
+        raise SystemExit(mostra_stop(args.file))
     if args.cmd == "casi":
         raise SystemExit(casi(args.dati, args.file))
     if args.cmd == "esporta":
