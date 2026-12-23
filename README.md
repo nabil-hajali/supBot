@@ -35,6 +35,13 @@ nel primo studio, 12 ore di forex e un'ora di memecoin, nessuna strategia guadag
 **Robot**: `node robot.js MINUTI CARTELLA docs/operazioni.json` apre il sito in un browser senza schermo (serve Playwright) e lo lascia operare.
 L'app sul telefono legge quel file e mostra operazioni e lezioni.
 
+**Robot sempre acceso su un Mac**: apri il Terminale e incolla
+
+    git clone https://github.com/nabil-hajali/supBot.git ~/supBot-robot && bash ~/supBot-robot/robot_mac.sh avvia
+
+Riparte da solo se si ferma e pubblica i risultati ogni 15 minuti. Tieni il Mac in carica, online e col coperchio aperto.
+Per controllarlo o spegnerlo: `bash ~/supBot-robot/robot_mac.sh stato` oppure `ferma`.
+
 **Sito**: pubblica la cartella `docs` su un servizio come GitHub Pages, apri il link in Safari, poi Condividi, "Aggiungi alla schermata Home".
 Sito e bot tengono conti separati.
 
@@ -116,6 +123,6 @@ I freni bloccano i nuovi acquisti, non le perdite sulle monete già aperte.
 ## File
 
 `config.toml` regole · `bot.py` comandi · `motore.py` ciclo · `regole.py` filtri e uscite · `fonti.py` dati di mercato ·
-`allena.py` registra il mercato e prova le regole · `robot.js` fa lavorare il sito senza telefono · `archivio.py` storico · `avvisi.py` Telegram · `docs/` sito · `crea_installatore.py` server · `test_*.py` test (facoltativi)
+`allena.py` registra il mercato e prova le regole · `robot.js` fa lavorare il sito senza telefono · `robot_mac.sh` lo tiene acceso su un Mac · `archivio.py` storico · `avvisi.py` Telegram · `docs/` sito · `crea_installatore.py` server · `test_*.py` test (facoltativi)
 
 Se cambi `config.toml`, riporta gli stessi numeri nella riga `CFG` di `docs/index.html`: `test_web.py` controlla che coincidano.
