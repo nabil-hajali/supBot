@@ -45,6 +45,7 @@ Dopo ogni modifica all'app: `pytest`, `node prova_app.js`, poi aumenta `versione
 
 Riparte da solo se si ferma e pubblica i risultati ogni 15 minuti. Tieni il Mac in carica, online e col coperchio aperto.
 Per controllarlo o spegnerlo: `bash ~/supBot-robot/robot_mac.sh stato` oppure `ferma`.
+Da lontano: scrivi `spento` o `acceso` in `comando_robot.txt` su GitHub. Da spento non apre nulla, conclude le operazioni in corso e aspetta.
 
 Usa un robot alla volta: due insieme si sovrascrivono le operazioni.
 

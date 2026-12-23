@@ -1,6 +1,7 @@
 // Apre l'app pubblicata in un browser senza schermo e la lascia operare in simulazione. È la stessa app del telefono, non un secondo programma.
 // Uso: node robot.js MINUTI CARTELLA_DATI FILE_OPERAZIONI [INDIRIZZO]
 // Con MINUTI = 0 lavora senza scadenza: sul Mac lo tiene acceso robot_mac.sh.
+// Se il file indicato da SUPBOT_COMANDO contiene "spento", conclude le operazioni aperte e si spegne.
 // FILE_OPERAZIONI contiene operazioni, diario e apprendimento: l'app sul telefono lo legge. Se esiste, il robot riparte da lì.
 const fs = require("fs");
 const [, , minuti, cartella, uscita, indirizzo = "https://nabil-hajali.github.io/supBot/"] = process.argv;
@@ -8,6 +9,7 @@ const CHIUDI_MS = 17 * 60000;  // negli ultimi 17 minuti non apre più nulla: co
 const CHIUSE = 800;  // operazioni concluse da pubblicare, oltre a quelle valide per l'esame che restano sempre
 const ERRORI_MAX = 5;  // errori di fila prima di spegnersi: chi lo tiene acceso lo riavvia da capo
 const entro = (p, ms) => { let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(new Error("la pagina non risponde")), ms); })]).finally(() => clearTimeout(t)); };
+const spento = () => { try { return fs.readFileSync(process.env.SUPBOT_COMANDO, "utf8").trim() === "spento"; } catch { return false; } };
 const registro = t => console.log(new Date().toISOString().slice(11, 19), t);
 
 function esporta(S) {
@@ -36,7 +38,7 @@ async function lavora() {
   while (Date.now() < fine) {
     await new Promise(r => setTimeout(r, 15000));
     try {
-      const S = await entro(p.evaluate(() => JSON.parse(localStorage.memebot1)), 60000), chiudi = Date.now() > fine - CHIUDI_MS;
+      const S = await entro(p.evaluate(() => JSON.parse(localStorage.memebot1)), 60000), chiudi = spento() || Date.now() > fine - CHIUDI_MS;
       if (S.pausa !== chiudi) { await p.click("#pausa"); registro(chiudi ? "niente nuove operazioni, concludo quelle aperte" : "riprendo"); }
       const t = JSON.stringify(esporta(S));
       if (t !== ultimo) { fs.writeFileSync(uscita + ".tmp", t); fs.renameSync(uscita + ".tmp", uscita); ultimo = t; }

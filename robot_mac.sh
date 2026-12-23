@@ -1,11 +1,13 @@
 #!/bin/bash
 # Tiene acceso il robot dell'app su un Mac: lo riavvia se si ferma e pubblica i risultati ogni 15 minuti.
 # Uso: bash ~/supBot-robot/robot_mac.sh avvia | stato | ferma
+# Si comanda anche a distanza: scrivi "spento" o "acceso" in comando_robot.txt su GitHub, il robot lo legge ogni minuto.
 # Il Mac deve restare acceso, in carica, online e col coperchio aperto. Lo schermo può spegnersi.
 # Nessuna password: per pubblicare usa una chiave creata qui, che vale solo per questa repository.
 set -uo pipefail
 D="$(cd "$(dirname "$0")" && pwd)"
 DATI="$D/dati"; OPERAZIONI="$DATI/operazioni.json"; REGISTRO="$DATI/robot.log"; CHIAVE="$DATI/chiave"
+export SUPBOT_COMANDO="$DATI/comando"   # ultimo comando letto da GitHub
 REPO="nabil-hajali/supBot"
 NOME="it.supbot.robot"; PLIST="$HOME/Library/LaunchAgents/$NOME.plist"; SERVIZIO="gui/$(id -u)"
 OGNI="${SUPBOT_OGNI:-900}"   # secondi tra una pubblicazione e l'altra
@@ -102,26 +104,46 @@ pubblica() {
   git -C "$D" push -q origin HEAD:refs/heads/main && echo "$(date '+%d/%m %H:%M') pubblicato" || echo "pubblicazione non riuscita, riprovo dopo"
 }
 
+# Senza rete resta valido l'ultimo comando letto.
+leggi_comando() {
+  local c
+  git -C "$D" fetch -q origin main 2>/dev/null || return 0
+  c="$(git -C "$D" show origin/main:comando_robot.txt 2>/dev/null | tr -d '[:space:]')"
+  case "$c" in acceso|spento) ;; *) return 0 ;; esac
+  [ "$c" = "$(cat "$SUPBOT_COMANDO" 2>/dev/null)" ] && return 0
+  echo "$c" > "$SUPBOT_COMANDO"
+  echo "$(date '+%d/%m %H:%M') comando da GitHub: $c"
+}
+
 # Lo chiama il Mac, non tu. Se il robot si ferma esce anche questo, e il Mac lo riavvia.
 lavora() {
   export GIT_TERMINAL_PROMPT=0
   mkdir -p "$DATI"
   trova_node || errore "Node non trovato: rilancia robot_mac.sh avvia"
   [ -s "$OPERAZIONI" ] || cp "$D/docs/operazioni.json" "$OPERAZIONI"
-  "$NODE" "$D/robot.js" 0 "$DATI/browser" "$OPERAZIONI" ${SUPBOT_INDIRIZZO:+"$SUPBOT_INDIRIZZO"} &
-  robot=$!; prossima=$(( $(date +%s) + OGNI ))
-  trap 'kill $robot 2>/dev/null; wait $robot; exit 0' TERM INT
-  while kill -0 $robot 2>/dev/null; do
+  local prossima=$(( $(date +%s) + OGNI )) controllo=0
+  robot=""
+  trap '[ -n "$robot" ] && kill $robot 2>/dev/null && wait $robot; exit 0' TERM INT
+  while true; do
+    if [ "$(date +%s)" -ge "$controllo" ]; then leggi_comando; controllo=$(( $(date +%s) + 60 )); fi
+    if [ -n "$robot" ]; then
+      if ! kill -0 $robot 2>/dev/null; then
+        wait $robot; local esito=$?
+        robot=""; pubblica
+        [ $esito = 0 ] || { echo "il robot si è fermato, il Mac lo riavvia"; exit 1; }
+      elif [ "$(date +%s)" -ge "$prossima" ]; then pubblica; prossima=$(( $(date +%s) + OGNI )); fi
+    elif [ "$(cat "$SUPBOT_COMANDO" 2>/dev/null)" != spento ]; then
+      "$NODE" "$D/robot.js" 0 "$DATI/browser" "$OPERAZIONI" ${SUPBOT_INDIRIZZO:+"$SUPBOT_INDIRIZZO"} &
+      robot=$!
+    fi
     sleep 5 & wait $!
-    if [ "$(date +%s)" -ge "$prossima" ]; then pubblica; prossima=$(( $(date +%s) + OGNI )); fi
   done
-  pubblica
-  echo "il robot si è fermato, il Mac lo riavvia"
-  exit 1
 }
 
 stato() {
-  if launchctl print "$SERVIZIO/$NOME" 2>/dev/null | grep "state = running" >/dev/null; then echo "Robot acceso."; else echo "Robot spento."; fi
+  if launchctl print "$SERVIZIO/$NOME" 2>/dev/null | grep "state = running" >/dev/null; then
+    if [ "$(cat "$SUPBOT_COMANDO" 2>/dev/null)" = spento ]; then echo "Robot in pausa da GitHub: conclude le operazioni aperte e aspetta."; else echo "Robot acceso."; fi
+  else echo "Robot spento."; fi
   [ -f "$REGISTRO" ] && { echo "Ultime righe:"; tail -n 8 "$REGISTRO"; }
   return 0
 }
