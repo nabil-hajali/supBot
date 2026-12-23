@@ -70,3 +70,12 @@ def test_esporta_solo_quando_cambia(tmp_path):
     banco.avanti(50)
     assert allena.esporta(f, banco.arc)
     assert allena.json.loads(f.read_text())["operazioni"][0]["stato"] == "chiusa"
+
+
+def test_righe_stop():
+    vecchia = dict(simbolo="A", stato="chiusa", motivo="stop loss", spesa=5, incassato=1.41, prezzo_entrata=1.0, liquidita_entrata=46000, ultimo_prezzo=.315, ultima_liquidita=25500, sl=.92, mercato="meme")
+    nuova = {**vecchia, "innesco_prezzo": .39, "innesco_liquidita": 28700}
+    altre = [{**vecchia, "mercato": "forex"}, {**vecchia, "motivo": "tempo massimo"}, {**vecchia, "stato": "aperta"}]
+    a, b = allena.righe_stop([vecchia, nuova, *altre], CFG)
+    assert a["innesco"] is None and a["crollo"] is None and a["oltre"] == pytest.approx(b["oltre"]) and a["oltre"] < -2.5
+    assert b["crollo"] + b["ritardo"] == pytest.approx(b["oltre"]) and b["crollo"] < b["ritardo"] < 0

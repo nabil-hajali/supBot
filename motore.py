@@ -129,7 +129,7 @@ class Motore:
         testo = (f"🟢 COMPRA {c['simbolo']} con {eur(puntata)}  (punteggio {punti}/100)\n"
                  f"Prezzo {prz(c['prezzo'])}, non comprare sopra {prz(c['prezzo'] * (1 + u['rincorsa_max_pct'] / 100))}\n"
                  f"Liquidità {c['liquidita']:,.0f} $, cap {c['cap']:,.0f} $, età {(self.ora() - c['creata']) / 3600:.1f} ore\n"
-                 f"Piano: metà a +{u['obiettivo_pct']}%, stop a -{u['stop_loss_pct']}%\n"
+                 f"Piano: metà a +{u['obiettivo_pct']}%, avviso di vendita a -{u['stop_loss_pct']}% (non garantito: in un crollo puoi perdere tutto)\n"
                  f"Indirizzo: {c['mint']}\n{c['url']}")
         if self.modo == "sim":
             self.avvisi.invia("[SIMULAZIONE] " + testo)
@@ -204,6 +204,7 @@ class Motore:
             if not op.vendita_quota:
                 op.vendita_ts = ora
             op.vendita_quota, op.vendita_motivo = scelta
+            op.innesco_ts, op.innesco_prezzo, op.innesco_liquidita = ora, op.ultimo_prezzo, op.ultima_liquidita
         if not op.vendita_quota:
             return None
         if op.modo == "sim":

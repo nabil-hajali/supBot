@@ -131,6 +131,20 @@ def decidi_uscita(op, prezzo, liquidita, ora, cfg):
     return None
 
 
+def scomponi_stop(op, stop, cfg):
+    """Divide il risultato di uno stop loss in euro: (previsto allo stop, crollo oltre lo stop, ritardo della vendita).
+
+    La somma è il risultato dell'operazione. None se l'uscita è un'altra o se manca il prezzo dell'innesco (operazioni vecchie).
+    """
+    if op.stato != "chiusa" or op.motivo != "stop loss" or op.obiettivo_fatto or not op.innesco_prezzo:
+        return None
+    q = compra(op.spesa, op.prezzo_entrata, op.liquidita_entrata, cfg)
+    # in una pool a prodotto costante la liquidità in dollari segue la radice del prezzo
+    previsto = vendi(q, stop, op.liquidita_entrata * math.sqrt(stop / op.prezzo_entrata), cfg)
+    innesco = vendi(q, op.innesco_prezzo, op.innesco_liquidita, cfg)
+    return previsto - op.spesa, innesco - previsto, op.incassato - innesco
+
+
 # ---------- limiti ----------
 def blocco_acquisti(cassa, patrimonio, aperte, oggi_n, oggi_pnl, cfg):
     """Motivo per cui non si può comprare adesso, oppure None."""

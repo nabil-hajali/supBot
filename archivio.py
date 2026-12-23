@@ -31,6 +31,9 @@ class Operazione:
     vendita_motivo: str = ""
     vendita_ts: float = 0.0
     avviso_ts: float = 0.0
+    innesco_ts: float = 0.0       # quando è scattata l'ultima regola di uscita, e a che prezzo e liquidità
+    innesco_prezzo: float = 0.0
+    innesco_liquidita: float = 0.0
     chiusa_ts: float = 0.0
     motivo: str = ""
     valida: int = 1               # conta per l'esame: passa anche i filtri severi dei soldi veri
@@ -50,8 +53,10 @@ class Archivio:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute(f"CREATE TABLE IF NOT EXISTS operazioni (id INTEGER PRIMARY KEY, {', '.join(CAMPI)})")
-        if "valida" not in [r["name"] for r in self.db.execute("PRAGMA table_info(operazioni)")]:
-            self.db.execute("ALTER TABLE operazioni ADD COLUMN valida DEFAULT 1")
+        presenti = [r["name"] for r in self.db.execute("PRAGMA table_info(operazioni)")]
+        for nome, iniziale in (("valida", 1), ("innesco_ts", 0), ("innesco_prezzo", 0), ("innesco_liquidita", 0)):
+            if nome not in presenti:  # archivio creato da una versione precedente
+                self.db.execute(f"ALTER TABLE operazioni ADD COLUMN {nome} DEFAULT {iniziale}")
         self.db.execute("CREATE TABLE IF NOT EXISTS osservate (mint TEXT PRIMARY KEY, creata REAL)")
         self.db.execute("CREATE TABLE IF NOT EXISTS impostazioni (chiave TEXT PRIMARY KEY, valore TEXT)")
 

@@ -454,3 +454,62 @@ def test_simulazione_non_allenta_i_controlli_antitruffa():
     vietati = {"eta_min_ore", "liquidita_min_usd", "lp_bloccata_min_pct", "primi10_max_pct", "creatore_max_pct", "detentori_min", "trader_unici_1h_min"}
     assert not vietati & set(COMPLETA["simulazione"]["filtri"])
     assert "puntata_eur" not in COMPLETA["simulazione"]["capitale"]
+
+
+# ---------- stop loss: quanto pesa il crollo e quanto l'attesa ----------
+def chiudi_con_stop(banco, innesco, uscita):
+    banco.compra()
+    banco.avanti(5, prezzo=innesco)
+    banco.avanti(50, prezzo=uscita)
+    op = banco.op()
+    assert op.stato == "chiusa" and op.motivo == "stop loss"
+    return op, regole.scomponi_stop(op, 0.75, CFG)
+
+
+def test_stop_senza_salto_ne_ritardo_costa_il_previsto(banco):
+    op, (previsto, crollo, ritardo) = chiudi_con_stop(banco, 0.75, 0.75)
+    assert crollo == pytest.approx(0) and ritardo == pytest.approx(0) and previsto == pytest.approx(op.guadagno)
+
+
+def test_stop_saltato_da_un_crollo(banco):
+    op, (previsto, crollo, ritardo) = chiudi_con_stop(banco, 0.40, 0.38)
+    assert (op.innesco_prezzo, op.innesco_ts) == (0.40, op.chiusa_ts - 50)
+    assert crollo < -1.4 and -0.2 < ritardo < 0
+    assert previsto + crollo + ritardo == pytest.approx(op.guadagno)
+
+
+def test_stop_perso_nell_attesa(banco):
+    op, (previsto, crollo, ritardo) = chiudi_con_stop(banco, 0.74, 0.38)
+    assert -0.1 < crollo < 0 and ritardo < -1.4
+
+
+def test_scomposizione_assente_se_non_si_puo_calcolare(banco):
+    op, _ = chiudi_con_stop(banco, 0.74, 0.7)
+    op.innesco_prezzo = 0
+    assert regole.scomponi_stop(op, 0.75, CFG) is None
+    op.innesco_prezzo, op.motivo = 0.74, "tempo massimo"
+    assert regole.scomponi_stop(op, 0.75, CFG) is None
+
+
+def test_archivio_vecchio_si_aggiorna(tmp_path):
+    import sqlite3
+    from archivio import CAMPI
+    db = sqlite3.connect(tmp_path / "t.db")
+    db.execute(f"CREATE TABLE operazioni (id INTEGER PRIMARY KEY, {', '.join(c for c in CAMPI if not c.startswith('innesco'))})")
+    vecchia = {k: v for k, v in vars(Operazione("sim", "VECCHIA", "", "", 0, 0, 0, stato="chiusa")).items() if k != "id" and not k.startswith("innesco")}
+    db.execute(f"INSERT INTO operazioni ({', '.join(vecchia)}) VALUES ({', '.join('?' * len(vecchia))})", list(vecchia.values()))
+    db.commit()
+    db.close()
+    banco = Banco(tmp_path)
+    assert banco.arc.operazioni("sim")[0].innesco_prezzo == 0
+    banco.compra()
+    banco.avanti(5, prezzo=0.7)
+    assert banco.op().innesco_prezzo == 0.7
+
+
+def test_caso_sweeny_del_22_dicembre():
+    """Dati veri. Alle 20:56:20, quando lo stop è scattato, il prezzo era già al massimo 0,00018417 (-61%): vendere subito non salvava la puntata."""
+    op = Operazione("sim", "", "", "SWEENY", 0, 0, 0, stato="chiusa", motivo="stop loss", spesa=5, prezzo_entrata=.0004693, liquidita_entrata=46345.64,
+                    incassato=1.4128795549968898, innesco_prezzo=.00018417, innesco_liquidita=46345.64 * (.00018417 / .0004693) ** .5)
+    previsto, crollo, ritardo = regole.scomponi_stop(op, .000431756, CFG)
+    assert previsto == pytest.approx(-.77, abs=.01) and crollo == pytest.approx(-2.45, abs=.01) and ritardo == pytest.approx(-.36, abs=.01)
